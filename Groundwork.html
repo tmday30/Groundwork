@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Groundwork — The Build, Phase II</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Groundwork" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0D1417" />
+<style>
+  :root{
+    --ink:#0D1417;
+    --steel:#16222A;
+    --steel2:#1B2A33;
+    --line:#2A3C46;
+    --line2:#354B57;
+    --paper:#EDEAE0;
+    --mute:#8798A0;
+    --mute2:#5F727B;
+    --train:#FF6A2C;
+    --train-dim:#7A3A1E;
+    --fuel:#E3B24A;
+    --fuel-dim:#6E5522;
+    --market:#8FBF5F;
+    --market-dim:#44602B;
+    --recover:#5FB6C9;
+    --recover-dim:#2C5A64;
+    --shadow:0 1px 0 rgba(255,255,255,.03), 0 8px 24px rgba(0,0,0,.35);
+    --mono:ui-monospace,"SF Mono","Cascadia Code","Roboto Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --ac:var(--train);
+    --ac-dim:var(--train-dim);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--paper);font-family:var(--sans);}
+  body{
+    background:radial-gradient(120% 80% at 50% -10%, #142329 0%, var(--ink) 55%);
+    min-height:100vh;
+    padding-bottom:150px;
+  }
+  .wrap{max-width:600px;margin:0 auto;padding:0 14px;}
+  body[data-tab="fuel"]{--ac:var(--fuel);--ac-dim:var(--fuel-dim);}
+  body[data-tab="market"]{--ac:var(--market);--ac-dim:var(--market-dim);}
+  body[data-tab="recover"]{--ac:var(--recover);--ac-dim:var(--recover-dim);}
+
+  /* ---------- Header / title block ---------- */
+  header.app{
+    position:sticky;top:0;z-index:30;
+    background:rgba(11,17,20,.88);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .h-inner{max-width:600px;margin:0 auto;padding:12px 14px 10px;}
+  .eyebrow{
+    font-family:var(--mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--mute);display:flex;align-items:center;justify-content:space-between;gap:8px;
+  }
+  .eyebrow .lft{display:flex;align-items:center;gap:8px;min-width:0;}
+  .eyebrow .tick{width:14px;height:3px;background:var(--ac);display:inline-block;flex-shrink:0;}
+  .stamp{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--mute2);
+    border:1px solid var(--line);border-radius:5px;padding:3px 7px;white-space:nowrap;
+  }
+  .stamp b{color:var(--ac);font-weight:700;}
+  .h-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:8px;}
+  .day-title{font-size:27px;font-weight:800;letter-spacing:-.015em;line-height:1;}
+  .day-sub{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.12em;margin-top:6px;}
+  .h-actions{display:flex;gap:7px;flex-shrink:0;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:9px;border:1px solid var(--line);
+    background:var(--steel);color:var(--paper);font-size:15px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-family:var(--mono);
+  }
+  .icon-btn:active{transform:scale(.94);}
+
+  /* sub-nav pills (days / fuel weeks) */
+  .days{display:flex;gap:7px;overflow-x:auto;padding:11px 14px 12px;max-width:600px;margin:0 auto;scrollbar-width:none;}
+  .days::-webkit-scrollbar{display:none;}
+  .pill{
+    flex:0 0 auto;padding:8px 13px;border-radius:999px;border:1px solid var(--line);
+    background:transparent;color:var(--mute);font-family:var(--mono);font-size:12px;
+    letter-spacing:.12em;text-transform:uppercase;cursor:pointer;font-weight:600;white-space:nowrap;
+    display:flex;align-items:center;gap:7px;
+  }
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ac);opacity:0;}
+  .pill.done .dot{opacity:1;}
+  .pill[aria-selected="true"]{background:var(--ac);border-color:var(--ac);color:#141008;}
+  .pill[aria-selected="true"] .dot{background:#141008;}
+
+  /* ---------- Week / phase card ---------- */
+  .week-card{
+    margin-top:14px;background:var(--steel);border:1px solid var(--line);border-radius:13px;
+    padding:12px 13px;box-shadow:var(--shadow);
+  }
+  .week-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .week-lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);}
+  .stepper{display:flex;align-items:center;gap:12px;}
+  .step-btn{
+    width:40px;height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--steel2);
+    color:var(--paper);font-size:22px;line-height:1;cursor:pointer;font-family:var(--mono);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .step-btn:active{transform:scale(.93);}
+  .step-btn:disabled{opacity:.3;}
+  .week-num{font-size:22px;font-weight:800;font-family:var(--mono);min-width:64px;text-align:center;}
+  .week-num small{display:block;font-size:10px;font-weight:600;letter-spacing:.18em;color:var(--ac);text-transform:uppercase;margin-top:3px;}
+  .deload{
+    margin-top:11px;padding:9px 11px;border-radius:9px;border:1px dashed var(--ac);
+    background:rgba(255,106,44,.07);font-size:12.5px;color:var(--paper);line-height:1.45;
+  }
+  .deload b{color:var(--ac);}
+  .prog-wrap{display:flex;align-items:center;gap:10px;margin-top:11px;}
+  .prog-track{
+    flex:1;height:8px;border-radius:2px;background:#0A1216;border:1px solid var(--line);overflow:hidden;position:relative;
+  }
+  .prog-track::after{
+    content:"";position:absolute;inset:0;
+    background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(255,255,255,.10) calc(10% - 1px) 10%);
+    pointer-events:none;
+  }
+  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--ac-dim),var(--ac));transition:width .35s ease;}
+  .prog-count{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.08em;flex-shrink:0;min-width:46px;text-align:right;}
+
+  /* ---------- Variant toggle ---------- */
+  .variant{display:flex;gap:0;margin-top:14px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--steel);}
+  .variant button{
+    flex:1;padding:11px 8px;background:transparent;border:none;color:var(--mute);
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-weight:700;
+  }
+  .variant button[aria-pressed="true"]{background:var(--ac);color:#141008;}
+
+  /* ---------- Blocks ---------- */
+  .block{margin-top:16px;background:var(--steel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);}
+  .block-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;cursor:pointer;
+    border-bottom:1px solid transparent;
+  }
+  .block.open .block-head{border-bottom-color:var(--line);}
+  .block-title{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--paper);display:flex;align-items:center;gap:9px;}
+  .block-title .sq{width:8px;height:8px;background:var(--ac);transform:rotate(45deg);flex-shrink:0;}
+  .block-meta{font-family:var(--mono);font-size:10.5px;color:var(--mute);letter-spacing:.1em;display:flex;align-items:center;gap:9px;white-space:nowrap;}
+  .chev{transition:transform .25s ease;color:var(--mute);font-family:var(--mono);font-size:13px;}
+  .block:not(.open) .chev{transform:rotate(-90deg);}
+  .block-body{padding:6px 13px 13px;}
+  .block:not(.open) .block-body{display:none;}
+
+  .group{margin-top:11px;}
+  .group:first-child{margin-top:5px;}
+  .group-head{display:flex;align-items:center;gap:9px;margin-bottom:8px;padding-left:2px;}
+  .group-badge{
+    font-family:var(--mono);font-weight:800;font-size:12px;color:var(--ac);
+    border:1px solid var(--ac);border-radius:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  }
+  .group-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute2);}
+  .group-body{border-left:2px solid var(--line2);padding-left:11px;display:flex;flex-direction:column;gap:9px;}
+  .group.superset .group-body{border-left-color:var(--ac-dim);}
+
+  .ex{background:var(--steel2);border:1px solid var(--line);border-radius:11px;padding:11px 12px;}
+  .ex-name{font-size:15.5px;font-weight:700;letter-spacing:-.005em;line-height:1.2;}
+  .ex-note{font-size:11.5px;color:var(--mute);margin-top:3px;line-height:1.4;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .chip{
+    font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:7px;
+    padding:4px 8px;display:flex;align-items:center;gap:5px;background:#0E191F;
+  }
+  .chip .k{color:var(--mute2);font-size:9px;letter-spacing:.14em;text-transform:uppercase;}
+  .chip .v{color:var(--paper);font-weight:600;}
+  .chip.rest{cursor:pointer;border-color:var(--line2);}
+  .chip.rest:active{border-color:var(--ac);}
+  .chip.effort .v{color:var(--ac);}
+  .chip.anchor{border-color:var(--ac-dim);background:rgba(255,106,44,.06);}
+  .chip.anchor .v{color:var(--ac);}
+  .shield{font-size:10px;}
+
+  .sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;}
+  .set-btn{
+    width:42px;height:42px;border-radius:10px;border:1.5px solid var(--line2);
+    background:#0E191F;color:var(--mute);font-family:var(--mono);font-weight:700;font-size:14px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;transition:transform .12s ease,background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .set-btn:active{transform:scale(.9);}
+  .set-btn.done{background:var(--ac);border-color:var(--ac);color:#141008;}
+  .set-btn.done::after{content:"✓";position:absolute;font-size:16px;}
+  .set-btn.done span{display:none;}
+
+  .check-row{display:flex;align-items:flex-start;gap:11px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer;}
+  .check-row:last-child{border-bottom:none;}
+  .cbox{
+    flex-shrink:0;width:24px;height:24px;border-radius:7px;border:1.5px solid var(--line2);background:#0E191F;
+    display:flex;align-items:center;justify-content:center;margin-top:1px;transition:background .15s,border-color .15s;
+  }
+  .check-row.done .cbox{background:var(--ac);border-color:var(--ac);}
+  .cbox::after{content:"✓";font-family:var(--mono);font-size:14px;color:#141008;opacity:0;}
+  .check-row.done .cbox::after{opacity:1;}
+  .check-txt{font-size:14px;line-height:1.42;padding-top:2px;}
+  .check-row.done .check-txt{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--mute2);}
+
+  .note{
+    margin-top:16px;background:linear-gradient(180deg,var(--steel),var(--steel2));
+    border:1px solid var(--line);border-left:3px solid var(--ac);border-radius:12px;padding:15px 16px;
+  }
+  .note h3{margin:0 0 7px;font-size:14px;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;}
+  .note p{margin:0;font-size:13.5px;line-height:1.55;color:var(--paper);}
+  .note p+p{margin-top:8px;}
+  .note .mute{color:var(--mute);}
+  .foot{margin:22px 2px 8px;font-family:var(--mono);font-size:10px;color:var(--mute2);letter-spacing:.08em;line-height:1.7;text-align:center;}
+
+  /* ---------- Fuel ---------- */
+  .targets{
+    margin-top:14px;background:var(--steel);border:1px solid var(--line);border-radius:13px;padding:12px 13px;box-shadow:var(--shadow);
+  }
+  .targets .t-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;}
+  .t-cell{background:#0E191F;border:1px solid var(--line);border-radius:9px;padding:8px 10px;}
+  .t-cell .k{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute2);}
+  .t-cell .v{font-family:var(--mono);font-size:13.5px;font-weight:700;margin-top:3px;color:var(--paper);}
+  .t-cell .v em{font-style:normal;color:var(--ac);}
+  .day-meals{margin-top:14px;background:var(--steel);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:var(--shadow);}
+  .dm-head{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+  .dm-day{font-family:var(--mono);font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;}
+  .dm-tag{font-family:var(--mono);font-size:9.5px;color:var(--ac);letter-spacing:.14em;text-transform:uppercase;}
+  .meal-row{display:flex;align-items:center;gap:11px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;}
+  .meal-row:last-child{border-bottom:none;}
+  .meal-row:active{background:rgba(255,255,255,.02);}
+  .m-slot{
+    flex-shrink:0;width:26px;height:26px;border-radius:7px;border:1px solid var(--ac-dim);
+    color:var(--ac);font-family:var(--mono);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  }
+  .m-body{min-width:0;flex:1;}
+  .m-name{font-size:14px;font-weight:600;line-height:1.25;}
+  .m-sub{font-family:var(--mono);font-size:10px;color:var(--mute2);margin-top:2px;letter-spacing:.06em;}
+  .m-go{color:var(--mute2);font-family:var(--mono);flex-shrink:0;}
+
+  /* recipe sheet */
+  .r-kv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;}
+  .r-sec{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ac);margin:16px 0 7px;}
+  .r-ing{margin:0;padding-left:18px;}
+  .r-ing li{font-size:13.5px;line-height:1.55;margin-bottom:3px;}
+  .r-steps{margin:0;padding-left:18px;}
+  .r-steps li{font-size:13.5px;line-height:1.55;margin-bottom:6px;}
+  .r-note{margin-top:12px;font-size:12.5px;color:var(--mute);line-height:1.5;border-left:2px solid var(--ac-dim);padding-left:10px;}
+
+  /* ---------- Market ---------- */
+  .g-sec{margin-top:16px;}
+  .g-sec h4{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ac);margin:0 0 6px 3px;}
+  .g-card{background:var(--steel);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:var(--shadow);padding:4px 13px;}
+
+  /* ---------- Recover ---------- */
+  .lever{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;}
+  .lever td{border:1px solid var(--line);padding:8px 9px;line-height:1.4;vertical-align:top;}
+  .lever td:first-child{font-weight:700;width:44%;}
+  .lever td:last-child{font-family:var(--mono);color:var(--ac);white-space:nowrap;font-size:11.5px;}
+
+  /* ---------- Bottom tab bar ---------- */
+  nav.tabs{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(13,20,24,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line2);
+  }
+  .tabs-inner{max-width:600px;margin:0 auto;display:flex;padding:6px 8px calc(8px + env(safe-area-inset-bottom));gap:4px;}
+  .tab{
+    flex:1;background:none;border:none;color:var(--mute2);cursor:pointer;padding:7px 2px 6px;
+    display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px;
+  }
+  .tab .glyph{font-size:16px;line-height:1;}
+  .tab .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;}
+  .tab .bar{width:22px;height:3px;border-radius:2px;background:transparent;}
+  .tab[aria-selected="true"]{color:var(--paper);}
+  .tab[data-t="train"][aria-selected="true"] .bar{background:var(--train);}
+  .tab[data-t="fuel"][aria-selected="true"] .bar{background:var(--fuel);}
+  .tab[data-t="market"][aria-selected="true"] .bar{background:var(--market);}
+  .tab[data-t="recover"][aria-selected="true"] .bar{background:var(--recover);}
+  .tab:active{transform:scale(.96);}
+
+  /* ---------- Rest timer ---------- */
+  .timer{position:fixed;left:0;right:0;bottom:0;z-index:55;transform:translateY(130%);transition:transform .32s cubic-bezier(.22,1,.36,1);}
+  .timer.show{transform:translateY(0);}
+  .timer-inner{
+    max-width:600px;margin:0 auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:rgba(16,25,31,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line2);
+  }
+  .timer-track{height:4px;border-radius:4px;background:#0A1216;overflow:hidden;margin-bottom:11px;}
+  .timer-fill{height:100%;width:100%;background:var(--train);transition:width 1s linear;}
+  .timer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .timer-left{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .timer-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .timer-time{font-family:var(--mono);font-size:30px;font-weight:800;line-height:1;letter-spacing:.02em;}
+  .timer-time.flash{animation:flash .5s ease 3;}
+  @keyframes flash{50%{color:var(--train);}}
+  .timer-btns{display:flex;gap:8px;flex-shrink:0;}
+  .t-btn{
+    padding:11px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--steel2);
+    color:var(--paper);font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.06em;
+  }
+  .t-btn.skip{background:var(--train);border-color:var(--train);color:#141008;}
+  .t-btn:active{transform:scale(.94);}
+
+  /* ---------- Sheets ---------- */
+  .overlay{position:fixed;inset:0;z-index:60;background:rgba(6,10,12,.72);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center;}
+  .overlay.show{display:flex;}
+  .sheet{
+    width:100%;max-width:600px;max-height:88vh;overflow-y:auto;background:var(--steel);
+    border:1px solid var(--line2);border-radius:18px 18px 0 0;padding:16px 18px calc(28px + env(safe-area-inset-bottom));
+  }
+  .sheet h2{margin:2px 32px 4px 0;font-size:19px;font-weight:800;letter-spacing:-.01em;}
+  .sheet .grab{width:42px;height:4px;border-radius:4px;background:var(--line2);margin:0 auto 14px;}
+  .sheet h4{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ac);margin:18px 0 8px;}
+  .sheet p,.sheet li{font-size:13.5px;line-height:1.55;color:var(--paper);}
+  .sheet ul{margin:0;padding-left:18px;}
+  .sheet li{margin-bottom:5px;}
+  .ltable{width:100%;border-collapse:collapse;margin-top:4px;font-family:var(--mono);font-size:12.5px;}
+  .ltable td{border:1px solid var(--line);padding:7px 9px;}
+  .ltable td:first-child{color:var(--ac);font-weight:700;width:34%;}
+  .close-x{position:sticky;top:0;float:right;width:34px;height:34px;border-radius:8px;border:1px solid var(--line2);background:var(--steel2);color:var(--paper);font-size:16px;cursor:pointer;}
+  .mute{color:var(--mute);}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important;}}
+  :focus-visible{outline:2px solid var(--ac);outline-offset:2px;}
+</style>
+</head>
+<body data-tab="train">
+
+<header class="app">
+  <div class="h-inner">
+    <div class="eyebrow">
+      <span class="lft"><span class="tick"></span> Groundwork · The Build — Phase II</span>
+      <span class="stamp" id="stamp">SHT <b>TR-01</b> · REV W1</span>
+    </div>
+    <div class="h-row">
+      <div>
+        <div class="day-title" id="viewTitle">Saturday</div>
+        <div class="day-sub" id="viewSub">Home · Track + Upper</div>
+      </div>
+      <div class="h-actions">
+        <button class="icon-btn" id="legendBtn" title="Field guide" aria-label="Field guide">i</button>
+        <button class="icon-btn" id="resetBtn" title="Reset — tap twice to confirm" aria-label="Reset — tap twice to confirm">↺</button>
+      </div>
+    </div>
+  </div>
+  <div class="days" id="subnav" role="tablist"></div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="tabs-inner" id="tabbar">
+    <button class="tab" data-t="train" aria-selected="true"><span class="glyph">▲</span><span class="lbl">Train</span><span class="bar"></span></button>
+    <button class="tab" data-t="fuel" aria-selected="false"><span class="glyph">◼</span><span class="lbl">Fuel</span><span class="bar"></span></button>
+    <button class="tab" data-t="market" aria-selected="false"><span class="glyph">≣</span><span class="lbl">Market</span><span class="bar"></span></button>
+    <button class="tab" data-t="recover" aria-selected="false"><span class="glyph">◠</span><span class="lbl">Recover</span><span class="bar"></span></button>
+  </div>
+</nav>
+
+<div class="timer" id="timer">
+  <div class="timer-inner">
+    <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="timer-row">
+      <div class="timer-left">
+        <div class="timer-lbl" id="timerLbl">Rest</div>
+        <div class="timer-time" id="timerTime">0:00</div>
+      </div>
+      <div class="timer-btns">
+        <button class="t-btn" id="addTime">+30s</button>
+        <button class="t-btn skip" id="skipTime">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" id="sheetBody"></div>
+</div>
+
+<script>
+/* ================================================================
+   GROUNDWORK — The Build, Phase II
+   Train · Fuel · Market · Recover — one file, offline, localStorage
+   ================================================================ */
+
+/* ---------------- shared warm-up / cool-down banks ---------------- */
+var WU_BASE = [
+  "Raise — 3 min easy bike / rower / rope",
+  "Neck reset — chin nods + slow rotations (painless range only)"
+];
+var WU_UPPER = WU_BASE.concat([
+  "T-spine — roller extensions or open-books ×8/side",
+  "Cuff — band pull-aparts + external rotations ×15",
+  "Wall slides ×10",
+  "Ramp — 2–3 build-up sets on the first lift"
+]);
+var WU_LOWER = WU_BASE.concat([
+  "Hips — world's greatest stretch ×5/side + 90/90 ×5/side",
+  "Ankles — knee-to-wall ×10/side",
+  "Glutes — banded walks + bridges ×15",
+  "Core brace — dead bug ×8/side",
+  "Ramp — bodyweight → light on the first move"
+]);
+var WU_PLYO = [
+  "Jog 400–500 m easy (2–3 min)",
+  "Leg swings front/side ×10 each",
+  "Walking lunges ×8/side + knee-to-wall ×10/side",
+  "A-skips 2×15 yd, easy",
+  "Calf springs in place — 2×15 low, quick",
+  "2–3 submax rehearsal reps of the first drill"
+];
+var CD_UPPER = [
+  "Dead hang from bar — 2×30–45 s (spinal decompression)",
+  "T-spine extensions ×8",
+  "Overhead lat stretch ×30 s/side",
+  "Gentle sleeper stretch ×30 s/side",
+  "Band I-Y-T ×1 round"
+];
+var CD_LOWER = [
+  "Wall calf stretch, straight knee — 2×30 s/side (min 20 s holds, Strength-Shoe rule)",
+  "Wall calf stretch, bent knee (soleus) — 2×30 s/side",
+  "Couch stretch ×45–60 s/side",
+  "90/90 ×8/side",
+  "Deep squat hold ×30–45 s",
+  "Slow nasal breathing ×10 — down-shift before you leave"
+];
+var CD_PLYO = [
+  "Walk 2–3 min until breathing settles",
+  "Wall calf stretch, straight + bent knee — 30 s each/side",
+  "Standing quad + hip flexor stretch — 30 s/side",
+  "Hamstring strap stretch — 30 s/side"
+];
+
+/* ---------------- plyo engine (Strength Shoe block, modernized) ----------------
+   sets by phase: [wk1-2, wk3-4, wk5-6, wk7, wk8]
+   Faithful to the ATI card + the published manufacturer program; rests fixed
+   to 60–90 s (the original's short rests were the reviewed flaw), flat shoes. */
+function P(n, reps, sets, rest, contacts, note){ return {n:n, reps:reps, sets:sets, rest:rest, con:contacts, note:note||""}; }
+function plyoSets(ex, week){
+  var i = week<=2?0 : week<=4?1 : week<=6?2 : week===7?3 : 4;
+  return ex.sets[i];
+}
+var PLYO_A = {
+  title:"Plyo A — Track (Strength Shoe)",
+  rules:"Flat trainers on grass or track. Every rep max intent, quiet landings, minimal ground contact. Full recoveries — quality dies before you feel tired. Stop the session when pop drops.",
+  items:[
+    P("Sprint-Jump Combo (original ATI circuit)",
+      "50 yd build-up → 5 tuck jumps → 15 s → return 50 yd build-up → 5 squat jumps",
+      [2,2,3,3,1], 90, 10,
+      "Recovered verbatim from your card. 90 s between circuits."),
+    P("Maximum Vertical Jumps","5 reps — fully reset between each",[2,3,3,4,1],75,5,"Touch a target if you have one. Reset means reset."),
+    P("Standing Broad Jumps","5 reps — stick each landing, walk back",[2,2,3,3,1],75,5,"Stuck landing = quiet feet, chest up, neck neutral."),
+    P("40 yd Sprint @ 90–95%","1 rep per set — walk-back recovery",[0,0,3,4,0],60,0,"From the card's later-weeks speed block. Weeks 5+ only.")
+  ]
+};
+var PLYO_B = {
+  title:"Plyo B — Box (Strength Shoe)",
+  rules:"Before lower lifting, while fresh. Step DOWN off every box — jumping down is where knees and Achilles pay. Same rules: max intent, quiet landings, 60–90 s rests.",
+  items:[
+    P("Lateral Line Hops","10 quick contacts over a line",[2,3,3,3,1],60,10,""),
+    P("Two-Leg Bounding","15 yd (~8 big contacts)",[2,2,3,3,1],75,8,"Cover ground — think long, not high."),
+    P("Power Skips","20 yd for height",[2,2,3,3,1],60,10,"Submaximal contacts — drive the knee, punch the ground."),
+    P("Box Jump 16–20\", step down","5 reps",[3,3,4,4,2],75,5,"Land soft on top, stand tall, STEP down. Eyes on horizon, not the box."),
+    P("Rim / Target Touches","5 reps — full reset each",[0,2,2,3,0],75,5,"Weeks 3+. The classic. Two-hand touch beats one-hand reach for symmetry.")
+  ]
+};
+function plyoBlockMeta(def, week){
+  var c=0, s=0;
+  for(var i=0;i<def.items.length;i++){
+    var n = plyoSets(def.items[i], week);
+    s += n; c += n * def.items[i].con;
+  }
+  return {sets:s, contacts:c};
+}
+
+/* ---------------- training days ---------------- */
+function e(g,n,s,r,rest,c,note){return {g:g,n:n,s:s,r:r,rest:rest,c:c,note:note||""};}
+
+var DAYS = [
+  {
+    id:"sat", lbl:"Sat", title:"Saturday", sub:"Home · Track + Upper",
+    blocks:[
+      {type:"check", title:"Plyo warm-up", items:WU_PLYO},
+      {type:"plyo", def:PLYO_A},
+      {type:"note", h:"Between blocks", p:[
+        "Walk it off, hydrate, 5–10 min. Plyos first while the nervous system is fresh; they cost speed, not much strength — the upper session won't miss them."
+      ]},
+      {type:"check", title:"Lift warm-up", items:["Cuff — band pull-aparts + external rotations ×15","Wall slides ×10","Ramp — 2–3 build-up sets on bench"]},
+      {type:"work", title:"Upper — push / pull", items:[
+        e("A1","Barbell Bench Press",4,"6–8",120,"anchor","Neutral neck — don't let the head crane back into the bench."),
+        e("A2","Chest-Supported Row (incline DB)",4,"6–8",120,"push","Chest on the pad — zero lumbar."),
+        e("B1","Incline DB Press",3,"8–10",90,"push"),
+        e("B2","Single-Arm DB Row (braced)",3,"8–10 / side",90,"push"),
+        e("C1","Cable Fly",3,"12–15",75,"push"),
+        e("C2","Lat Pulldown / Pull-ups",3,"10–12",75,"push","Neck neutral, no forward crane."),
+        e("D1","Cable Lateral Raise",3,"15–20",60,"push","To shoulder height — never overhead."),
+        e("D2","Rear-Delt / Face Pull",3,"15–20",60,"push")
+      ]},
+      {type:"check", title:"Cool-down", items:CD_UPPER}
+    ]
+  },
+  {
+    id:"sun", lbl:"Sun", title:"Sunday", sub:"Home · Lower — Posterior",
+    blocks:[
+      {type:"check", title:"Warm-up", items:WU_LOWER},
+      {type:"work", title:"Main work", items:[
+        e("A1","Reverse Hyper",4,"12–15",90,"anchor","Your hinge — traction, not compression."),
+        e("A2","Bulgarian Split Squat (DB)",4,"8–10 / leg",120,"anchor","DBs at sides, brace, no rounding."),
+        e("B1","Lying Leg Curl",4,"10–12",75,"push"),
+        e("B2","Leg Extension",4,"12–15",75,"push"),
+        e("C","Walking / Reverse Lunge (DB)",3,"10–12 / leg",90,"anchor"),
+        e("D","Single-Leg DB Calf Raise",4,"12–20",60,"push","Tendon armor for the plyo days. Full stretch at the bottom, pause.")
+      ]},
+      {type:"check", title:"Cool-down", items:CD_LOWER},
+      {type:"note", h:"Prep day", p:["Sunday is also kitchen day — the Fuel tab has this week's 90-minute batch list. Cook once, coast all week."]}
+    ]
+  },
+  {
+    id:"mon", lbl:"Mon", title:"Monday", sub:"Full Rest · Optional Zone 2 Walk",
+    blocks:[
+      {type:"note", h:"Full rest", p:[
+        "The one fully protected day. Recovery is where the adaptation happens — eat, hydrate, sleep, hold the line.",
+        "Optional heart credit: a 20–30 min easy walk (stroller counts, Zone 1–2). It aids lipids and recovery without costing you anything."
+      ]},
+      {type:"check", title:"Optional — walk + light mobility", items:[
+        "20–30 min easy walk",
+        "Wall calf stretch ×30 s/side",
+        "Couch stretch ×45 s/side",
+        "90/90 ×8/side"
+      ]}
+    ]
+  },
+  {
+    id:"tue", lbl:"Tue", title:"Tuesday", sub:"Office · CrossFit",
+    variantDefault:"crossfit",
+    variants:{
+      crossfit:{
+        sub:"Office · CrossFit",
+        blocks:[
+          {type:"check", title:"Warm-up", items:WU_BASE.concat(["T-spine + hips — quick open-books & 90/90","Cuff — band pull-aparts ×15"])},
+          {type:"note", h:"The class is the work", p:[
+            "This is the week's vigorous-intensity cardio dose — a first-class heart-health session, not just conditioning. Keep the spine rules inside the metcon: neutral neck, brace hard, scale anything overhead or heavy-axial without hesitation.",
+            "Leading the room is the point. Coach loud, scale smart."
+          ]},
+          {type:"check", title:"Log it", items:["Completed CrossFit"]},
+          {type:"check", title:"Cool-down", items:CD_LOWER}
+        ]
+      },
+      alternate:{
+        sub:"Office · Alt (missed CrossFit)",
+        blocks:[
+          {type:"check", title:"Warm-up", items:WU_UPPER},
+          {type:"work", title:"Back / delts / arms", items:[
+            e("A1","Pull-ups (wide) / Lat Pulldown",4,"8–12",90,"push"),
+            e("A2","Chest-Supported / Pulley Row",4,"10–12",90,"push"),
+            e("B","Straight-Arm Pulldown",3,"12–15",75,"push","Lat isolation, no spine."),
+            e("C1","Cable Lateral Raise",4,"15–20",60,"push"),
+            e("C2","Rear-Delt Fly",4,"15–20",60,"push"),
+            e("D1","Curl-Bar Curl",3,"12–15",60,"push"),
+            e("D2","Triceps Pushdown",3,"12–15",60,"push")
+          ]},
+          {type:"check", title:"Replace the metcon's engine work", items:["15 min fan bike — Zone 2, nasal breathing"]},
+          {type:"check", title:"Cool-down", items:CD_UPPER}
+        ]
+      }
+    }
+  },
+  {
+    id:"wed", lbl:"Wed", title:"Wednesday", sub:"Office · Box Plyo + Lower Quad",
+    blocks:[
+      {type:"check", title:"Plyo warm-up", items:WU_PLYO},
+      {type:"plyo", def:PLYO_B},
+      {type:"note", h:"Then lift", p:[
+        "Box work doubles as your quad primer. Lifting volume is trimmed on purpose — plyos are paid for out of the leg-day budget, not stacked on top of it. If Tuesday's metcon smoked you, drop one set per move."
+      ]},
+      {type:"work", title:"Lower — quad / unilateral", items:[
+        e("A1","DB Walking Lunge",3,"10–12 / leg",120,"anchor","Primary quad/glute driver."),
+        e("A2","TRX Leg Curl",3,"10–12",90,"push","Heels in straps, hips up."),
+        e("B1","Bulgarian Split Squat (DB)",3,"8–10 / leg",120,"anchor"),
+        e("B2","DB / KB RDL",2,"10–12",90,"anchor","Moderate load, neutral spine, chin tucked."),
+        e("C","DB Hip Thrust",3,"12–15",75,"anchor","Neutral spine, ribs down."),
+        e("D","Standing DB Calf Raise",3,"15–20",60,"push","Calves already jumped today — this is the finisher, not the feature.")
+      ]},
+      {type:"check", title:"Cool-down", items:CD_LOWER}
+    ]
+  },
+  {
+    id:"thu", lbl:"Thu", title:"Thursday", sub:"Office · Upper — Arms",
+    blocks:[
+      {type:"check", title:"Warm-up", items:WU_UPPER},
+      {type:"work", title:"Main work", items:[
+        e("A1","Curl-Bar Curl",4,"10–12",75,"push"),
+        e("A2","Triceps Pushdown",4,"10–12",75,"push"),
+        e("B1","Incline DB Curl",3,"12–15",60,"push"),
+        e("B2","Triceps Rope Pushdown",3,"12–15",60,"push"),
+        e("C1","Hammer Curl",3,"12–15",60,"push"),
+        e("C2","Close-Grip Bench / Dip",3,"10–12",75,"push","No overhead extensions — keeps the neck clean."),
+        e("D1","Cable Lateral Raise",4,"15–20",60,"push","How delts grow without pressing overhead."),
+        e("D2","Rear-Delt Fly",3,"15–20",60,"push")
+      ]},
+      {type:"check", title:"Cool-down", items:CD_UPPER}
+    ]
+  },
+  {
+    id:"fri", lbl:"Fri", title:"Friday", sub:"Office · Zone 2 + Mobility",
+    blocks:[
+      {type:"note", h:"The heart session", p:[
+        "This is a workout for your lipid panel and your 80-year-old self, not a pump day. Nothing here should pre-fatigue Saturday.",
+        "Brutal newborn week? Shrink it to a 15-min walk plus the calf and hip holds. The point is recovery, delivered."
+      ]},
+      {type:"check", title:"Zone 2 — 30–40 min", items:[
+        "Fan bike or rower, 30–40 min continuous",
+        "Pace check: conversational, nasal breathing, ~60–70% max HR (Garmin Z2)",
+        "Last 5 min: easy spin-down"
+      ]},
+      {type:"check", title:"Full mobility (long holds — Strength-Shoe style)", items:[
+        "Wall calf, straight knee — 2×30 s/side",
+        "Wall calf, bent knee (soleus) — 2×30 s/side",
+        "Couch stretch — 45–60 s/side",
+        "90/90 — 8/side",
+        "Deep squat hold — 45 s",
+        "T-spine roller extensions ×8–10 + open-books ×8/side",
+        "Overhead lat stretch — 30 s/side",
+        "Dead hang — 2×30–45 s",
+        "Neck — gentle ROM + chin-tuck holds ×5",
+        "Slow nasal breathing — 10 breaths, long exhales"
+      ]}
+    ]
+  }
+];
+
+/* ---------------- FUEL: recipe bank ----------------
+   Dairy-free throughout. Macros are per serving, approximate.
+   k=kcal, p=protein g, sf=sat fat g, fib=fiber g */
+var R = {
+/* --- breakfasts --- */
+bf1:{name:"Walnut-Berry Power Oats",tag:"Breakfast · 8 min",serves:"1",time:"8 min",
+  m:{k:690,p:45,sf:2,fib:14},
+  ing:["3/4 cup rolled oats + 2 tbsp oat bran","1.5 scoops pea/soy protein (vanilla)","25 g walnuts, chopped","1 cup mixed berries (frozen fine)","1 tbsp chia","Cinnamon, splash of soy milk"],
+  steps:["Cook oats + oat bran in water 3–4 min.","Off heat, stir in protein with a splash of soy milk until smooth.","Top with berries, walnuts, chia, cinnamon."],
+  note:"The single best breakfast on the plan for LDL: oat beta-glucan + walnuts + chia in one bowl."},
+bf2:{name:"Tofu Veggie Scramble + Avocado Toast",tag:"Breakfast · 12 min",serves:"1",time:"12 min",
+  m:{k:610,p:40,sf:3,fib:12},
+  ing:["200 g firm tofu, crumbled","1/4 tsp turmeric, garlic powder, salt, pepper","Big handful spinach + 1/2 bell pepper","1 slice whole-grain sourdough","1/2 avocado","1 tsp olive oil"],
+  steps:["Sauté pepper 2 min in oil; add tofu + spices, cook 4–5 min.","Wilt in spinach.","Serve with toast + mashed avocado, everything seasoning."],
+  note:"~20 g soy protein — soy is one of the four Portfolio-diet LDL levers."},
+bf3:{name:"Egg-White Garden Scramble + Sweet Potato Hash",tag:"Breakfast · 15 min",serves:"1",time:"15 min",
+  m:{k:560,p:38,sf:2.5,fib:9},
+  ing:["6 egg whites + 1 whole egg","200 g sweet potato, small dice (microwave 4 min first)","1/2 onion + handful peppers","2 tsp olive oil","Hot sauce"],
+  steps:["Crisp microwaved sweet potato + onion + peppers in oil, 6–8 min.","Push aside; scramble eggs soft.","Plate, hot sauce, done."],
+  note:"Whites carry the protein; one yolk keeps flavor while keeping the week's saturated-fat ledger easy."},
+bf4:{name:"PB-Banana Overnight Oats (batch ×4)",tag:"Breakfast · prep Sunday",serves:"4 jars",time:"10 min Sunday",
+  m:{k:670,p:42,sf:3,fib:13},
+  ing:["3 cups oats + 1/4 cup oat bran","4 scoops pea/soy protein","3 cups unsweetened soy milk","4 tbsp natural peanut butter","2 bananas, sliced","4 tsp psyllium husk, cinnamon"],
+  steps:["Whisk protein into soy milk.","Divide everything across 4 jars, stir each.","Fridge overnight; grab-and-go all week."],
+  note:"Psyllium is the quiet star — a well-supported soluble-fiber LDL reducer, invisible in the jar."},
+bf5:{name:"Smoked Salmon Avocado Toast",tag:"Breakfast · 6 min",serves:"1",time:"6 min",
+  m:{k:570,p:36,sf:3,fib:9},
+  ing:["100 g smoked salmon","2 slices whole-grain sourdough","1/2 avocado","Tomato, red onion, capers, lemon, pepper"],
+  steps:["Toast, mash avocado on top.","Layer salmon, tomato, onion, capers.","Lemon + cracked pepper."],
+  note:"Counts toward the week's fish target. Salty — balance sodium lighter the rest of the day."},
+bf6:{name:"Black Bean Breakfast Burritos (batch ×6, freeze)",tag:"Breakfast · prep Sunday",serves:"6",time:"25 min Sunday",
+  m:{k:540,p:34,sf:3,fib:11},
+  ing:["10 egg whites + 3 whole eggs","1 can black beans, rinsed","6 whole-wheat tortillas","1 cup salsa","1 bell pepper + 1/2 onion, sautéed","1 tsp cumin"],
+  steps:["Scramble eggs soft with cumin; fold in beans + veg.","Fill tortillas with mix + salsa, roll tight.","Wrap in foil, freeze. Reheat: 90 sec microwave."],
+  note:"Beans at breakfast = soluble fiber before 8 a.m. Future-you thanks Sunday-you."},
+
+/* --- lunch batches (Sunday prep, alternate through the week) --- */
+ln1:{name:"Smoky Turkey Three-Bean Chili",tag:"Lunch batch · Week 1",serves:"6",time:"40 min",
+  m:{k:560,p:46,sf:3,fib:15},
+  ing:["2 lb 93/7 ground turkey","1 can each: kidney, black, pinto beans (rinsed)","1 can crushed tomatoes + 1 cup broth","1 onion + 2 peppers + 4 garlic","2 tbsp chili powder, 1 tbsp smoked paprika, 2 tsp cumin","1 tbsp olive oil"],
+  steps:["Brown turkey in oil; remove.","Soften onion/pepper/garlic 5 min; bloom spices 1 min.","Everything back in, simmer 25 min. Portion ×6."],
+  note:"Three beans = the biggest soluble-fiber hit of the week. Top with avocado, not cheese."},
+ln2:{name:"Mediterranean Chicken Farro Bowls",tag:"Lunch batch · Week 1",serves:"5",time:"35 min",
+  m:{k:620,p:48,sf:3.5,fib:10},
+  ing:["2 lb chicken breast","1.5 cups dry farro","Cucumber, cherry tomatoes, red onion, olives","1/2 cup hummus","Lemon + 3 tbsp olive oil + oregano"],
+  steps:["Cook farro per package.","Season + grill/sear chicken; rest, slice.","Box: farro, chicken, veg, olives, hummus scoop. Dress day-of."],
+  note:"Mediterranean template — olive oil and olives doing the fat work saturated fat used to do."},
+ln3:{name:"Chipotle Chicken Burrito Bowls",tag:"Lunch batch · Week 2",serves:"5",time:"40 min",
+  m:{k:640,p:47,sf:3,fib:12},
+  ing:["2 lb chicken breast, cubed","1.5 cups brown rice","1 can black beans + 1 cup corn","1–2 chipotles in adobo, minced + lime","Shredded cabbage-lime slaw","1 tbsp olive oil"],
+  steps:["Cook rice.","Sear chicken with chipotle + lime.","Box rice, beans, corn, chicken; slaw on top. Lime wedge per box."],
+  note:""},
+ln4:{name:"Red Lentil Soup + Shredded Chicken",tag:"Lunch batch · Week 2",serves:"5",time:"35 min",
+  m:{k:530,p:41,sf:2,fib:13},
+  ing:["1.5 cups red lentils","1 lb chicken breast (poach + shred)","Carrots, celery, onion, garlic","1 tbsp curry powder or cumin-coriander","6 cups broth, lemon","1 tbsp olive oil"],
+  steps:["Soften mirepoix in oil; bloom spices.","Add lentils + broth; simmer 20 min.","Stir in shredded chicken + lemon. Portion ×5."],
+  note:"Lentils are LDL workhorses. Freeze two portions if the week gets loud."},
+ln5:{name:"White Chicken Chili",tag:"Lunch batch · Week 3",serves:"6",time:"40 min",
+  m:{k:560,p:46,sf:2.5,fib:12},
+  ing:["2 lb chicken breast","2 cans great northern beans","1 jar salsa verde (16 oz)","1 onion + 4 garlic + 2 tsp cumin","4 cups broth","Avocado + cilantro + lime to serve"],
+  steps:["Poach chicken in broth 15 min; shred.","Sauté onion/garlic/cumin; add beans, salsa verde, broth.","Chicken back in, simmer 15 min. Portion; avocado day-of."],
+  note:""},
+ln6:{name:"Sesame-Ginger Chicken Edamame Bowls",tag:"Lunch batch · Week 3",serves:"5",time:"35 min",
+  m:{k:610,p:46,sf:3,fib:9},
+  ing:["2 lb chicken breast","1.5 cups brown rice","2 cups shelled edamame","Shredded carrots + cucumber","Sauce: soy sauce (low-Na), rice vinegar, ginger, garlic, 1 tbsp sesame oil, honey"],
+  steps:["Rice on. Sear sliced chicken; toss with half the sauce.","Box rice, chicken, edamame, veg.","Rest of sauce in small cups — dress day-of."],
+  note:"Edamame stacks soy protein on top of the chicken — heart points and protein points."},
+ln7:{name:"Moroccan Chickpea-Turkey Stew",tag:"Lunch batch · Week 4",serves:"6",time:"40 min",
+  m:{k:570,p:44,sf:3,fib:13},
+  ing:["2 lb 93/7 ground turkey","2 cans chickpeas, rinsed","1 can crushed tomatoes + 2 cups broth","1 onion + 4 garlic + 2 carrots","2 tsp each cumin, coriander, paprika; 1/2 tsp cinnamon","Handful raisins or chopped apricots + lemon"],
+  steps:["Brown turkey; remove. Soften veg, bloom spices.","Everything in; simmer 25 min.","Lemon to finish. Portion ×6."],
+  note:"Cinnamon-spiced, slightly sweet — the one your colleagues will ask about."},
+ln8:{name:"Tuna & White Bean Lemon Salad (no-cook)",tag:"Lunch batch · Week 4",serves:"4",time:"15 min",
+  m:{k:540,p:45,sf:2,fib:11},
+  ing:["4 cans/pouches solid tuna in water","2 cans cannellini beans, rinsed","Arugula, cherry tomatoes, red onion, parsley","3 tbsp olive oil + 2 lemons + Dijon","4 whole-wheat pitas"],
+  steps:["Whisk dressing.","Fold tuna, beans, veg together; dress lightly.","Box with pita. Keeps 4 days."],
+  note:"Zero-cook batch plus two fish servings for the week. Peak lazy, peak effective."},
+
+/* --- dinners (serve 2 hungry adults; leftovers where noted) --- */
+dn1:{name:"Sheet-Pan Lemon-Herb Salmon, Potatoes & Broccoli",tag:"Dinner · 30 min",serves:"2",time:"30 min",
+  m:{k:640,p:45,sf:3.5,fib:8},
+  ing:["2 salmon fillets (6–7 oz)","1 lb baby potatoes, halved","1 big head broccoli","2 tbsp olive oil, lemon, garlic, dill or Italian herbs"],
+  steps:["425°F. Potatoes + oil on sheet, 15 min head start.","Add broccoli + salmon, lemon + herbs over everything.","12–14 min more. Done."],
+  note:"Omega-3 anchor of Week 1. One pan, one cutting board."},
+dn2:{name:"Chicken Fajita Skillet",tag:"Dinner · 25 min",serves:"2 + leftovers",time:"25 min",
+  m:{k:600,p:48,sf:2.5,fib:9},
+  ing:["1.5 lb chicken breast, sliced","3 bell peppers + 1 onion","Fajita spices (chili, cumin, garlic, paprika)","Whole-wheat tortillas or rice","1/2 avocado each, lime, salsa"],
+  steps:["Hard sear chicken in batches; remove.","Char peppers/onion; chicken back + spices + splash water.","Serve in tortillas with avocado + salsa."],
+  note:"Guacamole is the cheese replacement. Nobody misses it."},
+dn3:{name:"Ginger-Garlic Tofu & Green Bean Stir-Fry",tag:"Dinner · 25 min",serves:"2",time:"25 min",
+  m:{k:580,p:38,sf:3,fib:10},
+  ing:["1 block extra-firm tofu, pressed + cubed","1 lb green beans","Sauce: low-Na soy, rice vinegar, ginger, garlic, 1 tsp cornstarch, honey","2 tsp sesame oil + peanuts (20 g)","Jasmine or brown rice"],
+  steps:["Crisp tofu in hot pan 8 min; remove.","Blister green beans; sauce in, 1 min to thicken.","Tofu back, top with peanuts, serve over rice."],
+  note:"Full soy dinner — 25 g soy protein/day is an FDA-recognized cholesterol lever."},
+dn4:{name:"One-Pot Turkey-Lentil Bolognese",tag:"Dinner · 35 min",serves:"2 + leftovers",time:"35 min",
+  m:{k:650,p:47,sf:3,fib:12},
+  ing:["1 lb 93/7 ground turkey","1/2 cup red lentils","1 jar good marinara + 1/2 cup water","Whole-wheat spaghetti","Garlic, onion, Italian herbs, 1 tbsp olive oil","Nutritional yeast to top"],
+  steps:["Brown turkey with onion/garlic.","Marinara + lentils + water; simmer 20 min.","Over pasta; nutritional yeast instead of parm."],
+  note:"Lentils melt into the sauce — invisible fiber, meatier texture."},
+dn5:{name:"Chicken Souvlaki Pitas + Soy-Yogurt Tzatziki",tag:"Dinner · 30 min",serves:"2",time:"30 min + marinade",
+  m:{k:620,p:49,sf:3,fib:8},
+  ing:["1.25 lb chicken breast, cubed","Marinade: lemon, olive oil, garlic, oregano","Unsweetened soy yogurt + cucumber + dill + garlic","Whole-wheat pitas, tomato, red onion"],
+  steps:["Marinate chicken (morning or 20 min).","Skewer + grill/broil ~10 min.","Stir tzatziki; build pitas."],
+  note:""},
+dn6:{name:"Blackened Cod Tacos, Cabbage-Lime Slaw",tag:"Dinner · 25 min",serves:"2",time:"25 min",
+  m:{k:560,p:42,sf:2,fib:9},
+  ing:["1.25 lb cod or other white fish","Blackening rub: paprika, cayenne, garlic, oregano","Corn tortillas","Slaw: cabbage, lime, cilantro, 1 tbsp olive-oil mayo (or mashed avocado)","Hot sauce"],
+  steps:["Rub fish; sear 3 min/side in a screaming pan.","Toss slaw.","Flake fish into warm tortillas + slaw."],
+  note:"White fish keeps saturated fat near zero on a taco night."},
+dn7:{name:"Slow-Cooker Salsa Chicken Bowls",tag:"Dinner · 10 min hands-on",serves:"2 + leftovers",time:"10 min AM, 6 h low",
+  m:{k:590,p:50,sf:2,fib:11},
+  ing:["2 lb chicken breast","1 jar salsa (16 oz)","1 tsp cumin + garlic powder","Brown rice + 1 can black beans","Avocado, cilantro, lime"],
+  steps:["Morning: chicken + salsa + spices in slow cooker, low 6 h.","Shred with forks.","Serve over rice + beans, avocado on top."],
+  note:"The newborn-week special. Ten minutes of effort, dinner appears."},
+dn8:{name:"Teriyaki Salmon Bowls, Edamame & Quick Cukes",tag:"Dinner · 25 min",serves:"2",time:"25 min",
+  m:{k:650,p:46,sf:3.5,fib:8},
+  ing:["2 salmon fillets","Teriyaki: low-Na soy, honey, ginger, garlic, splash rice vinegar","1.5 cups shelled edamame","Cucumber + rice vinegar + sesame","Rice"],
+  steps:["Quick-pickle cukes in vinegar.","Broil salmon 8–10 min, brushing sauce twice.","Bowl: rice, edamame, salmon, cukes, sesame."],
+  note:"Fish + soy in one bowl — the two protein sources your lipid panel likes most."},
+dn9:{name:"Turkey Smash Burgers, Avocado & Oven Fries",tag:"Dinner · 35 min",serves:"2",time:"35 min",
+  m:{k:680,p:48,sf:4,fib:9},
+  ing:["1.25 lb 93/7 ground turkey","Worcestershire, garlic powder, onion powder","Whole-wheat buns, avocado, tomato, red onion, mustard","2 russets cut into fries + 1 tbsp olive oil"],
+  steps:["Fries: 425°F, 30 min, flip once.","Smash thin patties in hot cast iron, 3 min/side.","Stack with avocado — skip the cheese, keep the crunch."],
+  note:"Burger night stays. It just runs on turkey and avocado now."},
+dn10:{name:"Chicken & Chickpea Cashew Curry",tag:"Dinner · 35 min",serves:"2 + leftovers",time:"35 min",
+  m:{k:630,p:47,sf:3.5,fib:11},
+  ing:["1.25 lb chicken breast, cubed","1 can chickpeas","1/2 cup raw cashews blended with 3/4 cup water (cashew cream)","1 can diced tomatoes","Onion, garlic, ginger, 2 tbsp curry powder + garam masala","Basmati rice, cilantro"],
+  steps:["Soften onion/garlic/ginger; bloom spices.","Tomatoes + chicken + chickpeas; simmer 15 min.","Stir in cashew cream, 5 min. Over rice."],
+  note:"Cashew cream gives curry richness without coconut milk's saturated fat load."},
+dn11:{name:"Sheet-Pan Harissa Chicken, Chickpeas & Carrots",tag:"Dinner · 35 min",serves:"2 + leftovers",time:"35 min",
+  m:{k:610,p:49,sf:3,fib:11},
+  ing:["1.5 lb chicken breast or skinless thighs","1 can chickpeas, dried well","1 lb carrots, chunked","2 tbsp harissa + 1.5 tbsp olive oil + lemon","Soy yogurt + herbs to finish"],
+  steps:["425°F. Toss everything in harissa-oil on one pan.","Roast 25–28 min.","Lemon squeeze + yogurt drizzle."],
+  note:"Roasted chickpeas go nutty and crisp — fiber that eats like a crouton."},
+dn12:{name:"Garlic Shrimp & Snap Pea Soba",tag:"Dinner · 20 min",serves:"2",time:"20 min",
+  m:{k:560,p:43,sf:1.5,fib:8},
+  ing:["1 lb shrimp, peeled","2 bundles soba (buckwheat) noodles","2 cups snap peas","4 garlic cloves, chili flake, low-Na soy, 2 tsp sesame oil","Scallions, sesame seeds"],
+  steps:["Boil soba; rinse cool.","Blister snap peas; garlic 30 sec; shrimp 2–3 min.","Toss with soba + sauce; scallions + sesame."],
+  note:"Fastest dinner on the plan. Shrimp's dietary cholesterol is fine here — saturated fat, not shrimp, is what moves LDL."},
+dn13:{name:"Flank Steak Fajita Night",tag:"Dinner · 30 min · beef, 1×/week",serves:"2",time:"30 min + marinade",
+  m:{k:620,p:46,sf:6,fib:8},
+  ing:["12 oz flank steak (lean cut)","Lime + olive oil + garlic + cumin marinade","Peppers + onions","Tortillas, guacamole, salsa, cilantro"],
+  steps:["Marinate 30+ min. Sear 4 min/side; REST 8 min.","Char veg in the same pan.","Slice thin against the grain. Build."],
+  note:"The week's one red-meat night, kept lean and portioned. Flank against the grain eats like a splurge."},
+dn14:{name:"Miso-Maple Salmon, Sweet Potato & Green Beans",tag:"Dinner · 30 min",serves:"2",time:"30 min",
+  m:{k:640,p:44,sf:3.5,fib:9},
+  ing:["2 salmon fillets","1 tbsp white miso + 1 tbsp maple + 1 tsp soy + rice vinegar","2 sweet potatoes, wedged","1 lb green beans, 2 tsp olive oil"],
+  steps:["425°F. Sweet potatoes 15 min head start.","Add beans + salmon, brush glaze.","12 min more; brush again at the end."],
+  note:""},
+dn15:{name:"Baked Turkey 'Falafel' Meatballs, Tahini & Quinoa Tabbouleh",tag:"Dinner · 35 min",serves:"2 + leftovers",time:"35 min",
+  m:{k:600,p:47,sf:3.5,fib:10},
+  ing:["1.25 lb 93/7 turkey","1/2 cup chickpeas, mashed + 3 tbsp parsley + cumin, coriander, garlic","Quinoa + tomato + cucumber + mint/parsley + lemon","2 tbsp tahini thinned with lemon water"],
+  steps:["Mix + roll meatballs; bake 400°F, 18 min.","Fluff quinoa with chopped veg + lemon.","Plate, drizzle tahini."],
+  note:"Tahini = sesame — another unsaturated-fat swap earning its place."},
+dn16:{name:"Walnut-Basil Pesto Chicken Pasta",tag:"Dinner · 25 min",serves:"2 + leftovers",time:"25 min",
+  m:{k:660,p:50,sf:3.5,fib:9},
+  ing:["1.25 lb chicken breast","Whole-wheat penne","Pesto: 2 cups basil, 1/3 cup walnuts, 2 tbsp olive oil, garlic, lemon, 2 tbsp nutritional yeast, salt","Cherry tomatoes"],
+  steps:["Blitz pesto (loosen with pasta water later).","Sear sliced chicken; boil pasta.","Toss everything + burst tomatoes."],
+  note:"Dairy-free pesto that doesn't apologize — walnuts and nutritional yeast carry it."},
+dn17:{name:"Chili-Honey Salmon, Garlic Green Beans & Jasmine",tag:"Dinner · 25 min",serves:"2",time:"25 min",
+  m:{k:620,p:45,sf:3.5,fib:7},
+  ing:["2 salmon fillets","1 tbsp honey + 1 tsp chili crisp/flakes + soy + lime","1 lb green beans + 4 garlic cloves","Jasmine rice"],
+  steps:["Broil salmon 8–10 min, glaze twice.","Blister beans, add garlic at the end.","Serve over rice, extra lime."],
+  note:""},
+dn18:{name:"Chicken Tinga Tostadas",tag:"Dinner · 30 min",serves:"2 + leftovers",time:"30 min",
+  m:{k:590,p:46,sf:3,fib:10},
+  ing:["1.5 lb chicken breast, poached + shredded","1 can fire-roasted tomatoes + 2 chipotles + onion + garlic","Corn tortillas, oven-crisped","1 can refried beans (fat-free) or black beans","Avocado, cabbage, lime"],
+  steps:["Blend tomatoes + chipotle; simmer with onion 10 min; fold in chicken.","Crisp tortillas 400°F, 6–8 min.","Stack: beans, tinga, cabbage, avocado."],
+  note:""},
+dn19:{name:"Tuscan Turkey & White Bean Skillet",tag:"Dinner · 30 min",serves:"2 + leftovers",time:"30 min",
+  m:{k:600,p:48,sf:3,fib:12},
+  ing:["1.25 lb 93/7 ground turkey","2 cans cannellini, rinsed","Big bunch kale or spinach","Sun-dried tomatoes (oil-packed, drained) + garlic + rosemary","Splash broth, lemon, crusty whole-grain bread"],
+  steps:["Brown turkey with garlic + rosemary.","Beans + sun-dried tomatoes + broth; simmer 8 min.","Wilt greens, lemon, serve with bread for the sauce."],
+  note:""},
+dn20:{name:"Kung Pao Tofu & Peanut Stir-Fry",tag:"Dinner · 25 min",serves:"2",time:"25 min",
+  m:{k:590,p:42,sf:3.5,fib:9},
+  ing:["1 block extra-firm tofu + 1 cup shelled edamame","Peppers + zucchini","Sauce: low-Na soy, rice vinegar, honey, garlic, ginger, chili flake, 1 tsp cornstarch","30 g peanuts, rice"],
+  steps:["Crisp tofu; remove.","Stir-fry veg hard; sauce in to thicken.","Tofu + edamame + peanuts back in. Over rice."],
+  note:"Second soy dinner of the week by design — this is the Portfolio pattern, disguised as takeout."},
+
+/* --- snack recipe --- */
+sn1:{name:"Oat-Bran Psyllium Muffins (batch ×12, freeze half)",tag:"Snack batch · Sunday",serves:"12",time:"30 min",
+  m:{k:210,p:9,sf:1,fib:6},
+  ing:["1.5 cups oat bran + 1 cup whole-wheat flour","3 tbsp psyllium husk","2 scoops pea/soy protein","1/3 cup maple syrup + 2 eggs + 1 cup soy milk","1/4 cup olive oil","1 grated apple + cinnamon + baking powder"],
+  steps:["Mix dry, mix wet, combine — don't overwork.","Muffin tin, 375°F, 18–20 min.","Cool; freeze 6."],
+  note:"Each muffin is a deliberate soluble-fiber delivery vehicle that tastes like a muffin."}
+};
+
+/* snack bank (no sheet — quick reference) */
+var SNACKS = [
+  {n:"Anchor shake — pea/soy protein + banana + 20 g walnuts + soy milk", m:"≈450 kcal · 35P"},
+  {n:"Oat-bran psyllium muffin + apple", m:"≈300 kcal · 10P"},
+  {n:"Hummus + carrots/peppers + 1/2 whole-wheat pita", m:"≈300 kcal · 10P"},
+  {n:"Edamame, 1.5 cups in-shell + sea salt", m:"≈190 kcal · 17P"},
+  {n:"Trail handful — walnuts/almonds + 10 g dark chocolate (70%+)", m:"≈250 kcal · 6P"},
+  {n:"Soy yogurt + berries + 1 tbsp chia", m:"≈250 kcal · 14P"},
+  {n:"Apple or pear + 2 tbsp natural peanut butter", m:"≈290 kcal · 8P"},
+  {n:"Roasted chickpeas, 1/2 cup", m:"≈200 kcal · 10P"}
+];
+
+/* ---------------- FUEL: month plan ----------------
+   Days run Sat→Fri to match the training week.
+   b/l/d reference recipe ids; s = snack pattern text. */
+function MD(day, tag, b, l, d, s){ return {day:day, tag:tag, b:b, l:l, d:d, s:s||"Anchor shake + one bank pick"}; }
+var FUEL_WEEKS = [
+  { label:"Week 1", prep:[
+      "Cook Turkey Three-Bean Chili ×6 (ln1)",
+      "Grill chicken + cook farro → Mediterranean bowls ×5 (ln2)",
+      "4 jars PB-Banana Overnight Oats (bf4)",
+      "Bake Oat-Bran Psyllium Muffins ×12, freeze 6 (sn1)",
+      "Wash + chop stir-fry and snack veg",
+      "Portion nuts (40 g/day bags) + shake scoops"
+    ],
+    days:[
+      MD("Sat","Track day",  "bf1","ln2","dn1"),
+      MD("Sun","Prep day",   "bf3","ln1","dn2"),
+      MD("Mon","Rest",       "bf4","ln2","dn3"),
+      MD("Tue","CrossFit",   "bf4","ln1","dn4"),
+      MD("Wed","Box + legs", "bf2","ln2","dn5"),
+      MD("Thu","Arms",       "bf4","ln1","dn2 leftovers"),
+      MD("Fri","Zone 2",     "bf5","ln2","Flex night — see guardrails")
+    ]},
+  { label:"Week 2", prep:[
+      "Cook Chipotle Chicken Burrito Bowls ×5 (ln3)",
+      "Cook Red Lentil Soup + poach chicken ×5 (ln4)",
+      "4 jars Overnight Oats (bf4)",
+      "Black Bean Breakfast Burritos ×6, freeze (bf6)",
+      "Thaw muffins / bake fresh if out",
+      "Portion nuts + shake bags"
+    ],
+    days:[
+      MD("Sat","Track day",  "bf1","ln3","dn6"),
+      MD("Sun","Prep day",   "bf2","ln4","dn7"),
+      MD("Mon","Rest",       "bf4","ln3","dn8"),
+      MD("Tue","CrossFit",   "bf6","ln4","dn9"),
+      MD("Wed","Box + legs", "bf4","ln3","dn10"),
+      MD("Thu","Arms",       "bf6","ln4","dn10 leftovers"),
+      MD("Fri","Zone 2",     "bf4","ln3","Flex night — see guardrails")
+    ]},
+  { label:"Week 3", prep:[
+      "Cook White Chicken Chili ×6 (ln5)",
+      "Cook Sesame-Ginger Edamame Bowls ×5 (ln6)",
+      "4 jars Overnight Oats (bf4)",
+      "Muffin batch if freezer is empty (sn1)",
+      "Marinate flank steak for Monday",
+      "Portion nuts + shake bags"
+    ],
+    days:[
+      MD("Sat","Track day",  "bf1","ln6","dn11"),
+      MD("Sun","Prep day",   "bf3","ln5","dn12"),
+      MD("Mon","Rest",       "bf4","ln6","dn13"),
+      MD("Tue","CrossFit",   "bf4","ln5","dn14"),
+      MD("Wed","Box + legs", "bf2","ln6","dn15"),
+      MD("Thu","Arms",       "bf4","ln5","dn15 leftovers"),
+      MD("Fri","Zone 2",     "bf5","ln6","Flex night — see guardrails")
+    ]},
+  { label:"Week 4", prep:[
+      "Cook Moroccan Chickpea-Turkey Stew ×6 (ln7)",
+      "Assemble Tuna White-Bean Salad ×4 (ln8, no-cook)",
+      "4 jars Overnight Oats (bf4)",
+      "Breakfast burritos ×6 if freezer is empty (bf6)",
+      "Blitz walnut pesto for Wednesday (dn16)",
+      "Portion nuts + shake bags"
+    ],
+    days:[
+      MD("Sat","Track day",  "bf1","ln7","dn17"),
+      MD("Sun","Prep day",   "bf2","ln8","dn18"),
+      MD("Mon","Rest",       "bf4","ln7","dn19"),
+      MD("Tue","CrossFit",   "bf6","ln8","dn20"),
+      MD("Wed","Box + legs", "bf4","ln7","dn16"),
+      MD("Thu","Arms",       "bf6","ln7","dn18 leftovers"),
+      MD("Fri","Zone 2",     "bf4","ln8","Flex night — see guardrails")
+    ]}
+];
+
+var FUEL_TARGETS = [
+  {k:"Calories", v:"≈2,900 <em>start</em>"},
+  {k:"Protein", v:"185–200 g"},
+  {k:"Fiber", v:"≥40 g · ≥10 g soluble"},
+  {k:"Saturated fat", v:"&lt;18 g (≈5–6% kcal)"},
+  {k:"Fish", v:"3× / week"},
+  {k:"Nuts", v:"40 g / day"},
+  {k:"Sodium", v:"&lt;2,300 mg"},
+  {k:"Alcohol", v:"none needed — built dry"}
+];
+
+/* ---------------- MARKET: weekly grocery lists ---------------- */
+var GROCERY = [
+  { label:"Week 1", secs:[
+    {h:"Produce", items:["Mixed berries (2 lb, frozen fine)","Bananas ×6","Apples ×4","Lemons ×4 + limes ×3","Spinach (big tub)","Broccoli, 1 large head","Bell peppers ×7","Onions ×4 + red onion ×2","Garlic ×2 heads","Baby potatoes, 1 lb","Sweet potato ×2","Green beans, 1 lb","Cucumbers ×3 + cherry tomatoes","Avocados ×5","Fresh dill or Italian herbs","Cabbage (slaw)"]},
+    {h:"Protein", items:["Chicken breast, 5 lb","93/7 ground turkey, 3 lb","Salmon fillets ×2","Extra-firm tofu ×1 block","Smoked salmon, 100 g","Eggs ×12 + egg whites, 1 carton"]},
+    {h:"Grains + pantry", items:["Rolled oats (big canister) + oat bran","Psyllium husk","Pea/soy protein powder (verify dairy-free)","Chia seed","Farro, 1.5 cups","Whole-wheat spaghetti","Whole-wheat pitas + tortillas","Whole-grain sourdough","Brown or jasmine rice","Beans: kidney, black, pinto ×1 can each","Crushed tomatoes ×1 + marinara ×1","Chicken broth, 1 qt","Nutritional yeast"]},
+    {h:"Fats + flavor", items:["Olive oil (good, big bottle)","Natural peanut butter","Walnuts, 1 lb + almonds","Hummus, 1 tub","Olives","Low-sodium soy sauce + rice vinegar","Chili powder, smoked paprika, cumin, oregano","Salsa, 1 jar","Sesame oil (small)"]},
+    {h:"Fridge + frozen", items:["Unsweetened soy milk ×2","Unsweetened soy yogurt","Shelled edamame (frozen), 1 bag"]}
+  ]},
+  { label:"Week 2", secs:[
+    {h:"Produce", items:["Berries + bananas ×6 + apples ×4","Limes ×4 + lemons ×2","Cabbage ×1 (slaw)","Bell peppers ×5 + onions ×4","Carrots + celery (soup)","Cucumbers ×3","Avocados ×6","Russet potatoes ×2","Corn (frozen fine)","Cilantro + scallions","Tomato + lettuce (burgers)"]},
+    {h:"Protein", items:["Chicken breast, 5 lb","93/7 ground turkey, 1.5 lb","Salmon fillets ×2","Cod or other white fish, 1.25 lb","Eggs + egg-white carton"]},
+    {h:"Grains + pantry", items:["Brown rice","Red lentils, 1.5 cups","Black beans ×2 cans","Corn tortillas + whole-wheat buns + tortillas","Salsa ×2 jars (one for slow cooker)","Chipotles in adobo","Curry powder","Honey","Broth, 1 qt"]},
+    {h:"Fats + flavor", items:["Walnuts/almonds restock","Natural PB check","Olive-oil mayo (small) or extra avocado","Ginger root","Teriyaki fixings: low-Na soy, rice vinegar (check stock)"]},
+    {h:"Fridge + frozen", items:["Soy milk ×2 + soy yogurt","Shelled edamame ×1 bag"]}
+  ]},
+  { label:"Week 3", secs:[
+    {h:"Produce", items:["Berries + bananas + apples/pears","Lemons ×3 + limes ×3","Snap peas, 2 cups","Carrots, 2 lb","Green beans, 1 lb","Sweet potatoes ×2","Bell peppers ×5 + onions ×4","Cucumber + tomato + mint/parsley (tabbouleh)","Avocados ×5","Kale or spinach","Cilantro"]},
+    {h:"Protein", items:["Chicken breast, 5.5 lb","93/7 ground turkey, 1.25 lb","Salmon fillets ×2","Shrimp, 1 lb","Flank steak, 12 oz (the week's one beef night)","Eggs + whites"]},
+    {h:"Grains + pantry", items:["Great northern beans ×2 cans + chickpeas ×2","Salsa verde, 16 oz","Soba noodles ×2 bundles","Quinoa","Harissa paste","White miso + maple syrup","Tahini","Broth, 1 qt","Rice restock"]},
+    {h:"Fats + flavor", items:["Walnut/almond restock + peanuts","Sesame seeds","Ginger root","Cumin/coriander check"]},
+    {h:"Fridge + frozen", items:["Soy milk ×2 + soy yogurt","Edamame ×1 bag"]}
+  ]},
+  { label:"Week 4", secs:[
+    {h:"Produce", items:["Berries + bananas + apples","Lemons ×4 + limes ×3","Basil, 2 big bunches (pesto)","Cherry tomatoes ×2 pints","Arugula, 1 tub","Kale, 1 bunch","Bell peppers ×4 + zucchini ×2","Onions ×4 + red onion","Cabbage (tostadas)","Carrots ×2 lb","Avocados ×6","Grated apple (muffins) — use stock","Parsley"]},
+    {h:"Protein", items:["Chicken breast, 4.5 lb","93/7 ground turkey, 3.25 lb","Salmon fillets ×2","Canned/pouch tuna ×4","Extra-firm tofu ×1 block","Eggs + whites"]},
+    {h:"Grains + pantry", items:["Chickpeas ×2 cans + cannellini ×4 cans","Crushed + fire-roasted tomatoes","Sun-dried tomatoes (oil-packed)","Whole-wheat penne","Corn tortillas","Fat-free refried or black beans ×1 can","Raisins or dried apricots","Chili crisp or flakes","Broth, 1 qt","Dijon"]},
+    {h:"Fats + flavor", items:["Walnuts (pesto + snacks — get extra)","Peanuts, 30 g+","Nutritional yeast check","Rosemary (fresh or dried)"]},
+    {h:"Fridge + frozen", items:["Soy milk ×2 + soy yogurt","Edamame ×1 bag","Whole-wheat pitas restock"]}
+  ]}
+];
+
+/* ---------------- RECOVER content ---------------- */
+var DAILY_MOB = [
+  "Wall calf stretch, straight knee — 2×30 s/side",
+  "Wall calf stretch, bent knee (soleus) — 2×30 s/side",
+  "Couch stretch — 45–60 s/side",
+  "90/90 hip switches — 8/side",
+  "T-spine roller extensions ×8 or open-books ×8/side",
+  "Deep squat hold — 45 s",
+  "Dead hang — 30–45 s",
+  "Neck — gentle ROM + 5 chin-tuck holds"
+];
+var HEART_LEVERS = [
+  ["Swap saturated → unsaturated fat (target <6% kcal sat)","LDL ↓ largest single lever"],
+  ["Soluble fiber 10–25 g/day — oats, beans, psyllium","LDL ↓ ~5–10%"],
+  ["Nuts 40 g/day — walnuts, almonds","LDL ↓ ~5%"],
+  ["Soy protein ~25 g/day — tofu, edamame, soy milk","LDL ↓ ~3–5%"],
+  ["Fatty fish 2–3×/wk (omega-3)","Triglycerides ↓ 10–20%"],
+  ["This training week (Z2 + vigorous + lifting)","HDL ↑, TG ↓, CV risk ↓"],
+  ["Plant sterols 2 g/day (optional supplement)","LDL ↓ ~8–10%"],
+  ["Sleep 7+ h, no smoking, minimal alcohol","Whole-panel support"]
+];
+var AUTOREG = [
+  ["Green — HRV normal, Body Battery charged","Run the day as written."],
+  ["Yellow — HRV suppressed OR slept <6 h","Drop 1 set per lifting move; plyos at 2/3 sets; keep Zone 2."],
+  ["Red — HRV tanked + wrecked night","Skip plyos entirely. Lift at deload effort or walk 20 min instead. Never chase a red day."]
+];
+
+/* ================================================================ STATE */
+var PHASES = {1:"Groove",2:"Groove",3:"Build",4:"Build",5:"Intensify",6:"Intensify",7:"Peak",8:"Deload"};
+var State = { tab:"train", checks:{}, week:1, day:"sat", tue:"crossfit", open:{}, fw:0, gw:0 };
+var SKEY = "groundwork-state";
+var Backend = "memory"; /* local = saved on this device | memory = private/blocked */
+
+function applyLoaded(d){
+  if(!d) return;
+  State.checks=d.checks||{}; State.week=d.week||1; State.tue=d.tue||"crossfit";
+  State.open=d.open||{}; State.fw=d.fw||0; State.gw=d.gw||0; State.tab=d.tab||"train";
+}
+function snapshot(){
+  return JSON.stringify({checks:State.checks,week:State.week,tue:State.tue,open:State.open,fw:State.fw,gw:State.gw,tab:State.tab});
+}
+function loadState(){
+  try{
+    var raw = localStorage.getItem(SKEY);
+    if(raw) applyLoaded(JSON.parse(raw));
+    localStorage.setItem("gw-probe","1"); localStorage.removeItem("gw-probe");
+    Backend = "local";
+  }catch(e){ Backend = "memory"; }
+  var map={6:"sat",0:"sun",1:"mon",2:"tue",3:"wed",4:"thu",5:"fri"};
+  State.day = map[new Date().getDay()];
+}
+var _saveT=null;
+function saveState(){
+  clearTimeout(_saveT);
+  _saveT=setTimeout(function(){
+    if(Backend==="local"){ try{ localStorage.setItem(SKEY, snapshot()); }catch(e){} }
+  },500);
+}
+function syncLabel(){
+  if(Backend==="local") return "Saved on this phone \u00B7 check-offs persist permanently here";
+  return "Private-browsing mode \u00B7 check-offs won't survive a refresh";
+}
+
+/* ================================================================ HELPERS */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function curDay(){ for(var i=0;i<DAYS.length;i++){ if(DAYS[i].id===State.day) return DAYS[i]; } return DAYS[0]; }
+function blocksFor(day){ return day.variants ? day.variants[State.tue].blocks : day.blocks; }
+function subFor(day){ return day.variants ? day.variants[State.tue].sub : day.sub; }
+function effort(week, cls){
+  if(week===8) return {rir:"3–4", pct:"~75%", anchor:cls==="anchor"};
+  if(cls==="anchor"){
+    if(week<=2) return {rir:"2–3",pct:"~80%",anchor:true};
+    if(week<=6) return {rir:"2",pct:"~85%",anchor:true};
+    return {rir:"1–2",pct:"~88%",anchor:true};
+  }
+  if(week<=2) return {rir:"2–3",pct:"~80%",anchor:false};
+  if(week<=4) return {rir:"2",pct:"~85%",anchor:false};
+  if(week<=6) return {rir:"1",pct:"~90%",anchor:false};
+  return {rir:"0",pct:"100%",anchor:false};
+}
+function keyBase(){ return State.week+"|"+State.day+"|"+(curDay().variants?State.tue:"-"); }
+function blockKey(bi){ return keyBase()+"|b"+bi; }
+function itemKey(bi,ii,si){ return keyBase()+"|b"+bi+"|i"+ii+"|s"+si; }
+function fmtRest(s){ return s>=60 ? (Math.floor(s/60)+(s%60?":"+String(s%60).padStart(2,"0"):":00")) : s+"s"; }
+
+function allTrainKeys(){
+  var keys=[]; var blocks=blocksFor(curDay());
+  blocks.forEach(function(bl,bi){
+    if(bl.type==="check"){ bl.items.forEach(function(_,ii){ keys.push(itemKey(bi,ii,0)); }); }
+    else if(bl.type==="work"){ bl.items.forEach(function(ex,ii){ for(var s=0;s<ex.s;s++) keys.push(itemKey(bi,ii,s)); }); }
+    else if(bl.type==="plyo"){ bl.def.items.forEach(function(ex,ii){ var n=plyoSets(ex,State.week); for(var s=0;s<n;s++) keys.push(itemKey(bi,ii,s)); }); }
+  });
+  return keys;
+}
+function dayComplete(d){
+  var vk = d.variants ? (d.id===State.day?State.tue:(d.variantDefault||"crossfit")) : "-";
+  var blocks = d.variants ? d.variants[vk].blocks : d.blocks;
+  var total=0, done=0;
+  blocks.forEach(function(bl,bi){
+    var base=State.week+"|"+d.id+"|"+vk+"|b"+bi;
+    if(bl.type==="check"){ bl.items.forEach(function(_,ii){ total++; if(State.checks[base+"|i"+ii+"|s0"]) done++; }); }
+    else if(bl.type==="work"){ bl.items.forEach(function(ex,ii){ for(var s=0;s<ex.s;s++){ total++; if(State.checks[base+"|i"+ii+"|s"+s]) done++; } }); }
+    else if(bl.type==="plyo"){ bl.def.items.forEach(function(ex,ii){ var n=plyoSets(ex,State.week); for(var s=0;s<n;s++){ total++; if(State.checks[base+"|i"+ii+"|s"+s]) done++; } }); }
+  });
+  return total>0 && done===total;
+}
+
+/* ================================================================ RENDER: TRAIN */
+function renderTrain(){
+  var d=curDay();
+  $("viewTitle").textContent=d.title;
+  $("viewSub").textContent=subFor(d);
+  var sheetNo = {sat:"01",sun:"02",mon:"03",tue:"04",wed:"05",thu:"06",fri:"07"}[d.id];
+  $("stamp").innerHTML="SHT <b>TR-"+sheetNo+"</b> · REV W"+State.week;
+
+  $("subnav").innerHTML = DAYS.map(function(dd){
+    var sel = dd.id===State.day;
+    return '<button class="pill'+(dayComplete(dd)?' done':'')+'" role="tab" aria-selected="'+sel+'" data-day="'+dd.id+'"><span class="dot"></span>'+dd.lbl+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("subnav").querySelectorAll(".pill"), function(p){
+    p.onclick=function(){ State.day=p.dataset.day; saveState(); renderTrain();
+      var el=$("subnav").querySelector('[aria-selected="true"]'); if(el&&el.scrollIntoView) el.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"}); };
+  });
+
+  var html='<div class="week-card"><div class="week-top"><div class="week-lbl">Training Week</div>'
+    +'<div class="stepper"><button class="step-btn" id="weekDown" aria-label="Previous week">−</button>'
+    +'<div class="week-num">'+State.week+'<small>'+PHASES[State.week]+'</small></div>'
+    +'<button class="step-btn" id="weekUp" aria-label="Next week">+</button></div></div>';
+  if(State.week===8) html+='<div class="deload"><b>Deload week.</b> Lifts: half sets, 3–4 RIR. Plyos: single light technique sets. Recover hard — the next block starts heavier because of this week, not despite it.</div>';
+  html+='<div class="prog-wrap"><div class="prog-track"><div class="prog-fill" id="progFill"></div></div><div class="prog-count" id="progCount">0 / 0</div></div></div>';
+
+  if(d.variants){
+    html+='<div class="variant" role="group" aria-label="Tuesday session">'
+      +'<button data-v="crossfit" aria-pressed="'+(State.tue==="crossfit")+'">CrossFit</button>'
+      +'<button data-v="alternate" aria-pressed="'+(State.tue==="alternate")+'">Alternate</button></div>';
+  }
+
+  var blocks=blocksFor(d);
+  blocks.forEach(function(bl,bi){
+    if(bl.type==="note"){
+      html+='<div class="note"><h3>'+esc(bl.h)+'</h3>'+bl.p.map(function(x){return '<p>'+x+'</p>';}).join("")+'</div>';
+      return;
+    }
+    var opened = State.open[blockKey(bi)] !== false;
+    html+='<section class="block'+(opened?" open":"")+'" data-bk="'+blockKey(bi)+'">';
+    var meta, title;
+    if(bl.type==="plyo"){
+      var pm=plyoBlockMeta(bl.def, State.week);
+      meta = pm.sets+" sets · ≈"+pm.contacts+" contacts";
+      title = bl.def.title;
+    } else if(bl.type==="work"){
+      var sets=0; bl.items.forEach(function(x){sets+=x.s;});
+      meta = bl.items.length+" moves · "+sets+" sets";
+      title = bl.title;
+    } else { meta = bl.items.length+" items"; title = bl.title; }
+    html+='<div class="block-head" data-toggle="'+bi+'"><div class="block-title"><span class="sq"></span>'+esc(title)+'</div>'
+      +'<div class="block-meta">'+meta+'<span class="chev">▾</span></div></div><div class="block-body">';
+    if(bl.type==="check"){
+      bl.items.forEach(function(txt,ii){
+        var k=itemKey(bi,ii,0), on=!!State.checks[k];
+        html+='<div class="check-row'+(on?" done":"")+'" data-k="'+k+'"><div class="cbox"></div><div class="check-txt">'+esc(txt)+'</div></div>';
+      });
+    } else if(bl.type==="plyo"){
+      html+='<div class="note" style="margin-top:8px"><h3>Rules</h3><p>'+esc(bl.def.rules)+'</p></div>';
+      bl.def.items.forEach(function(ex,ii){
+        var n=plyoSets(ex,State.week);
+        html+='<div class="ex" style="margin-top:10px"><div class="ex-name">'+esc(ex.n)+'</div>';
+        if(ex.note) html+='<div class="ex-note">'+esc(ex.note)+'</div>';
+        html+='<div class="chips"><div class="chip"><span class="k">Set</span><span class="v">'+esc(ex.reps)+'</span></div>'
+          +'<div class="chip rest" data-rest="'+ex.rest+'" data-rn="'+esc(ex.n)+'"><span class="k">Rest</span><span class="v">'+fmtRest(ex.rest)+'</span></div>'
+          +'<div class="chip effort"><span class="k">Intent</span><span class="v">MAX</span></div></div>';
+        if(n===0){ html+='<div class="ex-note" style="margin-top:8px">Not yet — this drill starts later in the block.</div>'; }
+        else{
+          html+='<div class="sets">';
+          for(var s=0;s<n;s++){
+            var k=itemKey(bi,ii,s), on=!!State.checks[k];
+            html+='<button class="set-btn'+(on?" done":"")+'" data-k="'+k+'" data-rest="'+ex.rest+'" data-rn="'+esc(ex.n)+'"><span>'+(s+1)+'</span></button>';
+          }
+          html+='</div>';
+        }
+        html+='</div>';
+      });
+    } else {
+      html+=renderWork(bl,bi);
+    }
+    html+='</div></section>';
+  });
+  html+='<div class="foot">Opens to today automatically · progress saves as you go<br>Rest timer auto-starts when you check a set</div>';
+  $("main").innerHTML=html;
+  wireTrain();
+  updateProgress();
+}
+function renderWork(bl,bi){
+  var groups=[]; var cur=null;
+  bl.items.forEach(function(ex,ii){
+    var letter=ex.g.replace(/[0-9]/g,"");
+    if(!cur||cur.letter!==letter){ cur={letter:letter,items:[]}; groups.push(cur); }
+    cur.items.push({ex:ex,ii:ii});
+  });
+  return groups.map(function(gr){
+    var ss = gr.items.length>1;
+    var h='<div class="group'+(ss?" superset":"")+'"><div class="group-head"><div class="group-badge">'+gr.letter+'</div>'+(ss?'<div class="group-tag">Superset · alternate</div>':'')+'</div><div class="group-body">';
+    gr.items.forEach(function(o){
+      var ex=o.ex, ii=o.ii;
+      var ef=effort(State.week,ex.c);
+      h+='<div class="ex"><div class="ex-name">'+esc(ex.n)+'</div>';
+      if(ex.note) h+='<div class="ex-note">'+esc(ex.note)+'</div>';
+      h+='<div class="chips"><div class="chip"><span class="k">Sets</span><span class="v">'+ex.s+'</span></div>'
+        +'<div class="chip"><span class="k">Reps</span><span class="v">'+esc(ex.r)+'</span></div>'
+        +'<div class="chip rest" data-rest="'+ex.rest+'" data-rn="'+esc(ex.n)+'"><span class="k">Rest</span><span class="v">'+fmtRest(ex.rest)+'</span></div>'
+        +'<div class="chip effort '+(ef.anchor?"anchor":"")+'">'+(ef.anchor?'<span class="shield">◆</span>':'')+'<span class="k">RIR</span><span class="v">'+ef.rir+' · '+ef.pct+'</span></div></div>';
+      h+='<div class="sets">';
+      for(var s=0;s<ex.s;s++){
+        var k=itemKey(bi,ii,s), on=!!State.checks[k];
+        h+='<button class="set-btn'+(on?" done":"")+'" data-k="'+k+'" data-rest="'+ex.rest+'" data-rn="'+esc(ex.n)+'"><span>'+(s+1)+'</span></button>';
+      }
+      h+='</div></div>';
+    });
+    h+='</div></div>';
+    return h;
+  }).join("");
+}
+function wireTrain(){
+  if($("weekUp")) $("weekUp").onclick=function(){ if(State.week<8){State.week++; saveState(); renderTrain();} };
+  if($("weekDown")) $("weekDown").onclick=function(){ if(State.week>1){State.week--; saveState(); renderTrain();} };
+  Array.prototype.forEach.call(document.querySelectorAll(".variant button"), function(b){
+    b.onclick=function(){ State.tue=b.dataset.v; saveState(); renderTrain(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-toggle]"), function(h){
+    h.onclick=function(){
+      var sec=h.closest(".block"); var bk=sec.dataset.bk;
+      var willOpen=!sec.classList.contains("open");
+      sec.classList.toggle("open",willOpen);
+      State.open[bk]= willOpen ? true : false;
+      saveState();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".check-row"), function(r){
+    r.onclick=function(){ toggleCheck(r.dataset.k, r, null, null); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".set-btn"), function(b){
+    b.onclick=function(){ toggleCheck(b.dataset.k, b, parseInt(b.dataset.rest,10), b.dataset.rn); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip.rest"), function(c){
+    c.onclick=function(){ startTimer(parseInt(c.dataset.rest,10), c.dataset.rn); };
+  });
+}
+function toggleCheck(k, el, restSec, restName){
+  var now=!State.checks[k];
+  if(now) State.checks[k]=true; else delete State.checks[k];
+  if(el) el.classList.toggle("done",now);
+  saveState();
+  if(State.tab==="train"){ updateProgress(); refreshDots(); }
+  if(now && restSec){ startTimer(restSec, restName||"Rest"); }
+}
+function refreshDots(){
+  DAYS.forEach(function(d){
+    var pill=$("subnav").querySelector('[data-day="'+d.id+'"]');
+    if(pill) pill.classList.toggle("done", dayComplete(d));
+  });
+}
+function updateProgress(){
+  var keys=allTrainKeys();
+  var done=keys.filter(function(k){return State.checks[k];}).length;
+  if($("progCount")) $("progCount").textContent=done+" / "+keys.length;
+  if($("progFill")) $("progFill").style.width=(keys.length?Math.round(done/keys.length*100):0)+"%";
+}
+
+/* ================================================================ RENDER: FUEL */
+function renderFuel(){
+  var W = FUEL_WEEKS[State.fw];
+  $("viewTitle").textContent="Fuel";
+  $("viewSub").textContent=W.label+" · Dairy-free · Heart-forward";
+  $("stamp").innerHTML="SHT <b>FU-0"+(State.fw+1)+"</b> · REV W"+State.week;
+
+  $("subnav").innerHTML = FUEL_WEEKS.map(function(w,i){
+    return '<button class="pill" role="tab" aria-selected="'+(i===State.fw)+'" data-fw="'+i+'"><span class="dot"></span>'+w.label+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("subnav").querySelectorAll(".pill"), function(p){
+    p.onclick=function(){ State.fw=parseInt(p.dataset.fw,10); saveState(); renderFuel(); };
+  });
+
+  var html='<div class="targets"><div class="week-lbl">Daily targets — the numbers that move the panel</div><div class="t-grid">';
+  FUEL_TARGETS.forEach(function(t){ html+='<div class="t-cell"><div class="k">'+t.k+'</div><div class="v">'+t.v+'</div></div>'; });
+  html+='</div><p style="font-size:12px;color:var(--mute);line-height:1.5;margin:10px 2px 0;">Calibrate off the scale, not vibes: weigh 3–4 mornings/week. Two-week trend flat and you want size → add one snack (+250). Gaining faster than ~0.5 lb/wk → drop one. Weeks 5–8: run these four weeks again, swapping any dinner for a same-slot dinner from another week.</p></div>';
+
+  // Sunday prep checklist
+  html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>Sunday prep — ~90 min</div><div class="block-meta">'+W.prep.length+' tasks</div></div><div class="block-body">';
+  W.prep.forEach(function(txt,ii){
+    var k="prep|"+State.fw+"|"+ii, on=!!State.checks[k];
+    html+='<div class="check-row'+(on?" done":"")+'" data-ck="'+k+'"><div class="cbox"></div><div class="check-txt">'+esc(txt)+'</div></div>';
+  });
+  html+='</div></section>';
+
+  // day cards
+  W.days.forEach(function(md){
+    html+='<div class="day-meals"><div class="dm-head"><span class="dm-day">'+md.day+'</span><span class="dm-tag">'+esc(md.tag)+'</span></div>';
+    html+=mealRow("B", md.b);
+    html+=mealRow("L", md.l);
+    html+=mealRow("D", md.d);
+    html+='<div class="meal-row" data-snack="1"><div class="m-slot">S</div><div class="m-body"><div class="m-name">'+esc(md.s)+'</div><div class="m-sub">2 snacks/day · tap for the bank</div></div><div class="m-go">›</div></div>';
+    html+='</div>';
+  });
+
+  html+='<div class="note"><h3>Flex night guardrails</h3><p>One meal out a week is planned, not cheating. Order: a protein anchor (grilled, blackened, seared — not fried or creamy), double vegetables, carbs you can see the bottom of. Skip the bread basket by asking, not by willpower. Sparkling water with lime does the beer\u2019s job.</p></div>';
+  html+='<div class="foot">All recipes dairy-free · macros approximate per serving<br>B breakfast · L lunch · D dinner · S snacks</div>';
+  $("main").innerHTML=html;
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ck]"), function(r){
+    r.onclick=function(){ toggleCheck(r.dataset.ck, r, null, null); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-recipe]"), function(r){
+    r.onclick=function(){ openRecipe(r.dataset.recipe, r.dataset.lo==="1"); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-flex]"), function(r){
+    r.onclick=function(){ openFlex(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-snack]"), function(r){
+    r.onclick=function(){ openSnacks(); };
+  });
+}
+function mealRow(slot, ref){
+  if(ref.indexOf("Flex")===0){
+    return '<div class="meal-row" data-flex="1"><div class="m-slot">'+slot+'</div><div class="m-body"><div class="m-name">Flex night — out or easy</div><div class="m-sub">tap for the guardrails</div></div><div class="m-go">›</div></div>';
+  }
+  var lo = ref.indexOf(" leftovers")>-1;
+  var id = lo ? ref.split(" ")[0] : ref;
+  var rec = R[id];
+  if(!rec) return "";
+  var sub = rec.tag + (lo ? " · leftovers — zero cook" : "") + " · " + rec.m.k + " kcal · " + rec.m.p + "P";
+  return '<div class="meal-row" data-recipe="'+id+'" data-lo="'+(lo?1:0)+'"><div class="m-slot">'+slot+'</div><div class="m-body"><div class="m-name">'+esc(rec.name)+'</div><div class="m-sub">'+esc(sub)+'</div></div><div class="m-go">›</div></div>';
+}
+
+/* ================================================================ RENDER: MARKET */
+function renderMarket(){
+  var G = GROCERY[State.gw];
+  $("viewTitle").textContent="Market";
+  $("viewSub").textContent=G.label+" · One trip";
+  $("stamp").innerHTML="SHT <b>MK-0"+(State.gw+1)+"</b> · REV W"+State.week;
+
+  $("subnav").innerHTML = GROCERY.map(function(w,i){
+    return '<button class="pill" role="tab" aria-selected="'+(i===State.gw)+'" data-gw="'+i+'"><span class="dot"></span>'+w.label+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("subnav").querySelectorAll(".pill"), function(p){
+    p.onclick=function(){ State.gw=parseInt(p.dataset.gw,10); saveState(); renderMarket(); };
+  });
+
+  var total=0, got=0;
+  G.secs.forEach(function(sec,si){ sec.items.forEach(function(_,ii){ total++; if(State.checks["g|"+State.gw+"|"+si+"|"+ii]) got++; }); });
+
+  var html='<div class="week-card"><div class="week-top"><div class="week-lbl">Cart</div><div class="week-lbl">'+got+' / '+total+'</div></div>'
+    +'<div class="prog-wrap"><div class="prog-track"><div class="prog-fill" style="width:'+(total?Math.round(got/total*100):0)+'%"></div></div><div class="prog-count">'+(total?Math.round(got/total*100):0)+'%</div></div>'
+    +'<p style="font-size:12px;color:var(--mute);line-height:1.5;margin:10px 2px 0;">Staples (oats, protein powder, psyllium, oils, spices) appear in Week 1 and then only as restocks. Quantities assume dinners feed you and Abigail.</p></div>';
+
+  G.secs.forEach(function(sec,si){
+    html+='<div class="g-sec"><h4>'+esc(sec.h)+'</h4><div class="g-card">';
+    sec.items.forEach(function(item,ii){
+      var k="g|"+State.gw+"|"+si+"|"+ii, on=!!State.checks[k];
+      html+='<div class="check-row'+(on?" done":"")+'" data-gk="'+k+'"><div class="cbox"></div><div class="check-txt">'+esc(item)+'</div></div>';
+    });
+    html+='</div></div>';
+  });
+  html+='<div class="foot">Checks persist — start the list Friday, finish in the store</div>';
+  $("main").innerHTML=html;
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gk]"), function(r){
+    r.onclick=function(){
+      var k=r.dataset.gk;
+      var now=!State.checks[k];
+      if(now) State.checks[k]=true; else delete State.checks[k];
+      r.classList.toggle("done",now);
+      saveState();
+      renderMarketHeaderOnly();
+    };
+  });
+}
+function renderMarketHeaderOnly(){
+  var G=GROCERY[State.gw]; var total=0, got=0;
+  G.secs.forEach(function(sec,si){ sec.items.forEach(function(_,ii){ total++; if(State.checks["g|"+State.gw+"|"+si+"|"+ii]) got++; }); });
+  var card=document.querySelector(".week-card");
+  if(card){
+    card.querySelectorAll(".week-lbl")[1].textContent=got+" / "+total;
+    card.querySelector(".prog-fill").style.width=(total?Math.round(got/total*100):0)+"%";
+    card.querySelector(".prog-count").textContent=(total?Math.round(got/total*100):0)+"%";
+  }
+}
+
+/* ================================================================ RENDER: RECOVER */
+var RECOVER_VIEWS=[{id:"mob",lbl:"Mobility"},{id:"heart",lbl:"Heart"},{id:"engine",lbl:"Engine"},{id:"rules",lbl:"Rules"}];
+var recView="mob";
+function renderRecover(){
+  $("viewTitle").textContent="Recover";
+  $("viewSub").textContent="Mobility · Heart · Longevity";
+  $("stamp").innerHTML="SHT <b>RC-01</b> · REV W"+State.week;
+
+  $("subnav").innerHTML = RECOVER_VIEWS.map(function(v){
+    return '<button class="pill" role="tab" aria-selected="'+(v.id===recView)+'" data-rv="'+v.id+'"><span class="dot"></span>'+v.lbl+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("subnav").querySelectorAll(".pill"), function(p){
+    p.onclick=function(){ recView=p.dataset.rv; renderRecover(); };
+  });
+
+  var html="";
+  if(recView==="mob"){
+    html+='<div class="note"><h3>The 10-minute daily</h3><p>The Strength-Shoe stretch philosophy, kept: long holds, minimum 20 seconds, every day. This is the longevity centerpiece — calves and Achilles feed the plyo work, hips and T-spine offload the neck and lumbar, the dead hang decompresses everything.</p><p class="mute">Any time of day. TV counts. Today\u2019s list resets each day.</p></div>';
+    html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>Today — '+curDay().title+'</div><div class="block-meta">'+DAILY_MOB.length+' holds</div></div><div class="block-body">';
+    DAILY_MOB.forEach(function(txt,ii){
+      var k="rec|"+State.week+"|"+State.day+"|"+ii, on=!!State.checks[k];
+      html+='<div class="check-row'+(on?" done":"")+'" data-ck="'+k+'"><div class="cbox"></div><div class="check-txt">'+esc(txt)+'</div></div>';
+    });
+    html+='</div></section>';
+    html+='<div class="note"><h3>Balance — the quiet longevity metric</h3><p>While the coffee brews: single-leg stand, 30 s per side, eyes forward. When that\u2019s boring, do it during the eyes-closed version of brushing your teeth. Falls, not bench numbers, are what end training careers at 75.</p></div>';
+  } else if(recView==="heart"){
+    html+='<div class="note"><h3>The lipid campaign</h3><p>High LDL responds to a stack, not a single trick. This program runs every non-drug lever at once — the table shows what each is worth when the research averages out.</p></div>';
+    html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>Levers in this program</div></div><div class="block-body"><table class="lever">';
+    HEART_LEVERS.forEach(function(r){ html+='<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>'; });
+    html+='</table><p style="font-size:12px;color:var(--mute);line-height:1.55;margin:10px 2px 2px;">Stacked and adhered to, diet moves LDL roughly 10–25%. Genetics set the floor — if a clean 12 weeks doesn\u2019t get you to target, that\u2019s a medication conversation with your physician, not a discipline failure.</p></div></section>';
+    html+='<div class="note"><h3>Measure it like a project</h3><p><b>Now:</b> baseline lipid panel (fasting) + blood pressure, if you don\u2019t have one from the last 3 months.</p><p><b>Week 12:</b> recheck. Same lab, same fasting state, morning draw.</p><p><b>Weekly:</b> Garmin resting HR trend — expect it to drift down as Zone 2 accumulates.</p><p class="mute">Optional, run by your doc first: plant sterols 2 g/day, psyllium 5 g 1–2×/day (already baked into breakfasts), omega-3 if a fish week falls through, creatine 5 g/day for the training side — heart-neutral and well studied.</p></div>';
+  } else if(recView==="engine"){
+    html+='<div class="note"><h3>Zone 2 — the aerobic base</h3><p>Conversational pace, nasal breathing, roughly 60–70% of max HR — Garmin\u2019s Z2 band. It builds the mitochondrial base, nudges HDL and triglycerides the right direction, and drops resting HR.</p></div>';
+    html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>The weekly cardio ledger</div></div><div class="block-body"><table class="lever">'
+      +'<tr><td>Tue — CrossFit metcon</td><td>Vigorous ✓</td></tr>'
+      +'<tr><td>Sat — sprints + jumps</td><td>Vigorous ✓</td></tr>'
+      +'<tr><td>Fri — Zone 2, 30–40 min</td><td>Moderate ✓</td></tr>'
+      +'<tr><td>Mon — optional walk 20–30 min</td><td>Bonus</td></tr>'
+      +'<tr><td>Daily steps</td><td>8–10 k</td></tr>'
+      +'</table><p style="font-size:12px;color:var(--mute);line-height:1.55;margin:10px 2px 2px;">That clears the 150-min moderate / 75-min vigorous weekly guideline with room to spare, without stealing recovery from lifting. Don\u2019t add more cardio — add sleep.</p></div></section>';
+  } else {
+    html+='<div class="note"><h3>Autoregulation — Garmin decides</h3><p>Newborn sleep is the real programming variable. Check HRV status and Body Battery before training, then follow the row you\u2019re in. No heroics on red days; the program only works if you\u2019re still running it in week 8.</p></div>';
+    html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>Traffic light</div></div><div class="block-body"><table class="lever">';
+    AUTOREG.forEach(function(r){ html+='<tr><td>'+esc(r[0])+'</td><td style="white-space:normal;font-family:var(--sans);color:var(--paper);">'+esc(r[1])+'</td></tr>'; });
+    html+='</table></div></section>';
+    html+='<div class="note"><h3>Spine non-negotiables</h3><p>Neck neutral on everything. No overhead or vertical pressing, no craning under load, no heavy shrugs, no barbell squat or deadlift. Reverse hyper is the hinge; RDLs stay moderate. Anchors never go to failure. Plyos: quiet landings, eyes on the horizon, step down off boxes.</p><p class="mute">Anything new or aggressive at the C4/C5 site goes through your spine provider first.</p></div>';
+    html+='<div class="note"><h3>Sleep</h3><p>7+ hours is the target; with a newborn, protect it structurally — split the night in shifts, bank the weekend nap, treat the 15-min lights-out lie-down as training. Sleep is where the surplus becomes muscle and the lipid work sticks.</p></div>';
+  }
+  html+='<div class="foot">Mobility daily · lipid recheck week 12 · Garmin runs the dashboard</div>';
+  $("main").innerHTML=html;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ck]"), function(r){
+    r.onclick=function(){ toggleCheck(r.dataset.ck, r, null, null); };
+  });
+}
+
+/* ================================================================ RENDER: FUEL */
+function renderFuel(){
+  var W = FUEL_WEEKS[State.fw];
+  $("viewTitle").textContent="Fuel";
+  $("viewSub").textContent="Dairy-free · heart-first · "+W.label;
+  $("stamp").innerHTML="SHT <b>FU-0"+(State.fw+1)+"</b> · 28-day plan";
+
+  $("subnav").innerHTML = FUEL_WEEKS.map(function(w,i){
+    return '<button class="pill" role="tab" aria-selected="'+(i===State.fw)+'" data-fw="'+i+'"><span class="dot"></span>'+w.label+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("subnav").querySelectorAll(".pill"), function(p){
+    p.onclick=function(){ State.fw=parseInt(p.dataset.fw,10); saveState(); renderFuel(); };
+  });
+
+  var html='<div class="targets"><div class="week-lbl">Daily targets</div><div class="t-grid">';
+  FUEL_TARGETS.forEach(function(t){ html+='<div class="t-cell"><div class="k">'+t.k+'</div><div class="v">'+t.v+'</div></div>'; });
+  html+='</div><p style="font-size:12px;color:var(--mute);line-height:1.5;margin:10px 2px 0;">Two-week rule: scale trending up ~0.25–0.5 lb/wk → hold. Flat → add one snack (+250). Up faster than 0.5 lb/wk → drop one. Weeks 5–8: run the four weeks again, swapping any dinner for a same-slot dinner from another week.</p></div>';
+
+  // prep checklist
+  var opened = State.open["fuelprep"+State.fw] !== false;
+  html+='<section class="block'+(opened?" open":"")+'" data-fp="1"><div class="block-head" id="prepToggle"><div class="block-title"><span class="sq"></span>Sunday prep — ~90 min</div><div class="block-meta">'+W.prep.length+' tasks<span class="chev">▾</span></div></div><div class="block-body">';
+  W.prep.forEach(function(txt,i){
+    var k="prep|"+State.fw+"|"+i, on=!!State.checks[k];
+    html+='<div class="check-row'+(on?" done":"")+'" data-k="'+k+'"><div class="cbox"></div><div class="check-txt">'+esc(txt)+'</div></div>';
+  });
+  html+='</div></section>';
+
+  // day meal cards
+  W.days.forEach(function(md){
+    html+='<div class="day-meals"><div class="dm-head"><span class="dm-day">'+md.day+'</span><span class="dm-tag">'+esc(md.tag)+'</span></div>';
+    html+=mealRow("B", md.b);
+    html+=mealRow("L", md.l);
+    html+=mealRow("D", md.d);
+    html+='<div class="meal-row" data-snk="1"><div class="m-slot">S</div><div class="m-body"><div class="m-name">'+esc(md.s)+'</div><div class="m-sub">2 snacks/day — tap for the bank</div></div><div class="m-go">›</div></div>';
+    html+='</div>';
+  });
+  html+='<div class="foot">Tap any meal for the recipe card<br>Macros are per serving, approximate — the pattern matters more than the digits</div>';
+  $("main").innerHTML=html;
+
+  if($("prepToggle")) $("prepToggle").onclick=function(){
+    var sec=this.closest(".block"); var willOpen=!sec.classList.contains("open");
+    sec.classList.toggle("open",willOpen); State.open["fuelprep"+State.fw]=willOpen; saveState();
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.check-row[data-k]'), function(r){
+    r.onclick=function(){ toggleCheck(r.dataset.k, r, null, null); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.meal-row[data-rid]'), function(r){
+    r.onclick=function(){ openRecipe(r.dataset.rid, r.dataset.lo==="1"); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.meal-row[data-flex]'), function(r){
+    r.onclick=function(){ openFlex(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.meal-row[data-snk]'), function(r){
+    r.onclick=function(){ openSnacks(); };
+  });
+}
+function mealRow(slot, ref){
+  if(ref.indexOf("Flex")===0){
+    return '<div class="meal-row" data-flex="1"><div class="m-slot">'+slot+'</div><div class="m-body"><div class="m-name">Flex night — out or easy</div><div class="m-sub">Tap for the guardrails</div></div><div class="m-go">›</div></div>';
+  }
+  var lo = ref.indexOf("leftovers")>-1;
+  var id = ref.split(" ")[0];
+  var r = R[id];
+  if(!r) return '<div class="meal-row"><div class="m-slot">'+slot+'</div><div class="m-body"><div class="m-name">'+esc(ref)+'</div></div></div>';
+  var sub = r.m.k+" kcal · "+r.m.p+"P · "+r.m.sf+"g sat · "+r.m.fib+"g fib"+(lo?" · leftovers":"");
+  return '<div class="meal-row" data-rid="'+id+'" data-lo="'+(lo?1:0)+'"><div class="m-slot">'+slot+'</div><div class="m-body"><div class="m-name">'+esc(r.name)+'</div><div class="m-sub">'+sub+'</div></div><div class="m-go">›</div></div>';
+}
+function openRecipe(id, lo){
+  var r=R[id]; if(!r) return;
+  var h='<button class="close-x" data-close="1" aria-label="Close">✕</button><div class="grab"></div>';
+  h+='<h2>'+esc(r.name)+'</h2>';
+  h+='<div class="r-kv">';
+  h+='<div class="chip"><span class="k">Serves</span><span class="v">'+esc(r.serves)+'</span></div>';
+  h+='<div class="chip"><span class="k">Time</span><span class="v">'+esc(r.time)+'</span></div>';
+  h+='<div class="chip"><span class="k">Kcal</span><span class="v">'+r.m.k+'</span></div>';
+  h+='<div class="chip"><span class="k">Protein</span><span class="v">'+r.m.p+' g</span></div>';
+  h+='<div class="chip anchor"><span class="k">Sat fat</span><span class="v">'+r.m.sf+' g</span></div>';
+  h+='<div class="chip"><span class="k">Fiber</span><span class="v">'+r.m.fib+' g</span></div>';
+  h+='</div>';
+  if(lo) h+='<p class="mute" style="font-size:12px;margin:6px 0 0;">Leftover night — it was cooked earlier this week. Reheat and stand down.</p>';
+  h+='<div class="r-sec">Ingredients</div><ul class="r-ing">'+r.ing.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';
+  h+='<div class="r-sec">Method</div><ol class="r-steps">'+r.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>';
+  if(r.note) h+='<div class="r-note">'+esc(r.note)+'</div>';
+  openSheet(h);
+}
+function openSnacks(){
+  var h='<button class="close-x" data-close="1" aria-label="Close">✕</button><div class="grab"></div><h2>Snack bank</h2>';
+  h+='<p class="mute" style="font-size:12.5px;">Two a day. The anchor shake is snack #1 most days — it quietly carries 35 g of protein and the day\'s walnuts. Pick #2 by hunger.</p>';
+  h+='<table class="ltable">';
+  SNACKS.forEach(function(s){ h+='<tr><td style="width:70%;color:var(--paper);font-weight:600">'+esc(s.n)+'</td><td>'+esc(s.m)+'</td></tr>'; });
+  h+='</table>';
+  h+='<h4>Evening rule</h4><p>Last snack ≥60 min before bed. Soy yogurt + berries or a muffin beats grazing — close the kitchen, protect the sleep.</p>';
+  openSheet(h);
+}
+function openFlex(){
+  var h='<button class="close-x" data-close="1" aria-label="Close">✕</button><div class="grab"></div><h2>Flex night guardrails</h2>';
+  h+='<p>One meal a week is off-plan on purpose — date night, team dinner, tacos with the guys. A plan that can\'t absorb a Friday isn\'t a plan.</p>';
+  h+='<h4>Order like this</h4><ul>'
+    +'<li>Protein anchor first: grilled/blackened fish, steak (lean cut), chicken, or fajitas.</li>'
+    +'<li>Swap the fried side for potato, rice, beans, or vegetables.</li>'
+    +'<li>Skip cheese/cream sauces — you\'re dairy-free anyway; ask for avocado, salsa, chimichurri.</li>'
+    +'<li>Sober-curious advantage: sparkling water + lime saves 300+ kcal and the next morning.</li>'
+    +'<li>One flex night won\'t move a lipid panel. Seven will. Enjoy it, then return to pattern.</li>'
+  +'</ul>';
+  openSheet(h);
+}
+
+/* ================================================================ RENDER: MARKET */
+function renderMarket(){
+  var G = GROCERY[State.gw];
+  $("viewTitle").textContent="Market";
+  $("viewSub").textContent="Grocery run · "+G.label;
+  $("stamp").innerHTML="SHT <b>MK-0"+(State.gw+1)+"</b> · list";
+
+  $("subnav").innerHTML = GROCERY.map(function(w,i){
+    return '<button class="pill" role="tab" aria-selected="'+(i===State.gw)+'" data-gw="'+i+'"><span class="dot"></span>'+w.label+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("subnav").querySelectorAll(".pill"), function(p){
+    p.onclick=function(){ State.gw=parseInt(p.dataset.gw,10); saveState(); renderMarket(); };
+  });
+
+  var total=0, done=0;
+  G.secs.forEach(function(sec,si){ sec.items.forEach(function(_,ii){ total++; if(State.checks["g|"+State.gw+"|"+si+"|"+ii]) done++; }); });
+  var html='<div class="week-card"><div class="week-top"><div class="week-lbl">'+G.label+' run</div><div class="week-lbl">'+done+' / '+total+'</div></div>'
+    +'<div class="prog-wrap"><div class="prog-track"><div class="prog-fill" style="width:'+(total?Math.round(done/total*100):0)+'%"></div></div><div class="prog-count">'+(total?Math.round(done/total*100):0)+'%</div></div>'
+    +'<p style="font-size:12px;color:var(--mute);margin:10px 2px 0;line-height:1.5;">Pantry staples (oils, spices, soy sauce, protein powder) roll over — check stock before buying again. Quantities feed the two of you with training-size portions.</p></div>';
+  G.secs.forEach(function(sec,si){
+    html+='<div class="g-sec"><h4>'+esc(sec.h)+'</h4><div class="g-card">';
+    sec.items.forEach(function(item,ii){
+      var k="g|"+State.gw+"|"+si+"|"+ii, on=!!State.checks[k];
+      html+='<div class="check-row'+(on?" done":"")+'" data-k="'+k+'"><div class="cbox"></div><div class="check-txt">'+esc(item)+'</div></div>';
+    });
+    html+='</div></div>';
+  });
+  html+='<div class="foot">Checks persist — start the list at home, finish it in the aisle</div>';
+  $("main").innerHTML=html;
+  Array.prototype.forEach.call(document.querySelectorAll('.check-row[data-k]'), function(r){
+    r.onclick=function(){ toggleCheck(r.dataset.k, r, null, null); renderMarketHeader(); };
+  });
+}
+function renderMarketHeader(){
+  // cheap refresh of the count card without re-rendering rows
+  if(State.tab!=="market") return;
+  var G=GROCERY[State.gw]; var total=0, done=0;
+  G.secs.forEach(function(sec,si){ sec.items.forEach(function(_,ii){ total++; if(State.checks["g|"+State.gw+"|"+si+"|"+ii]) done++; }); });
+  var card=document.querySelector(".week-card .prog-fill");
+  var pct=(total?Math.round(done/total*100):0);
+  if(card) card.style.width=pct+"%";
+  var cnt=document.querySelector(".week-card .prog-count"); if(cnt) cnt.textContent=pct+"%";
+  var lbls=document.querySelectorAll(".week-card .week-lbl"); if(lbls[1]) lbls[1].textContent=done+" / "+total;
+}
+
+/* ================================================================ RENDER: RECOVER */
+function renderRecover(){
+  $("viewTitle").textContent="Recover";
+  $("viewSub").textContent="Mobility · heart · sleep — the foundation";
+  $("stamp").innerHTML="SHT <b>RC-01</b> · REV W"+State.week;
+  $("subnav").innerHTML="";
+
+  var dayLbls=["Sat","Sun","Mon","Tue","Wed","Thu","Fri"];
+  var html='<div class="week-card"><div class="week-top"><div class="week-lbl">Daily mobility — Week '+State.week+'</div><div class="week-lbl" id="mobCount"></div></div>'
+    +'<div class="sets" style="margin-top:11px" id="mobDots">';
+  dayLbls.forEach(function(l,i){
+    var k="mob|"+State.week+"|"+i, on=!!State.checks[k];
+    html+='<button class="set-btn'+(on?" done":"")+'" data-k="'+k+'" style="width:44px"><span>'+l+'</span></button>';
+  });
+  html+='</div><p style="font-size:12px;color:var(--mute);margin:10px 2px 0;line-height:1.5;">Tap the day when the 10-minute routine is done. This is the longevity centerpiece — the streak matters more than any single session.</p></div>';
+
+  html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>The 10-minute daily routine</div><div class="block-meta">long holds · Strength-Shoe style</div></div><div class="block-body">';
+  DAILY_MOB.forEach(function(t){ html+='<div class="check-row" style="cursor:default"><div class="cbox" style="border-style:dashed"></div><div class="check-txt">'+esc(t)+'</div></div>'; });
+  html+='<p style="font-size:12px;color:var(--mute);margin:10px 2px 4px;line-height:1.5;">Minimum 20-second holds — the one rule carried straight off your original card. Breathe into every hold; a stretch you brace against is a stretch you lose.</p></div></section>';
+
+  html+='<div class="note"><h3>Heart — the actual plan</h3>'
+    +'<p>Baseline lipid panel now if you don\'t have one from the last 3 months. Recheck at 10–12 weeks — that\'s the scoreboard for everything below.</p></div>';
+  html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>LDL levers in this program</div><div class="block-meta">stacked daily</div></div><div class="block-body"><table class="lever">';
+  HEART_LEVERS.forEach(function(r){ html+='<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>'; });
+  html+='</table><p style="font-size:12px;color:var(--mute);margin:10px 2px 4px;line-height:1.5;">Stacked and actually followed, diet typically moves LDL 10–25%. Genetics set the floor — if the recheck is still high after 12 honest weeks, that\'s a medication conversation with your physician, and taking it wouldn\'t mean the program failed.</p></div></section>';
+
+  html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>Weekly cardiac dose</div><div class="block-meta">already scheduled</div></div><div class="block-body"><table class="lever">'
+    +'<tr><td>Tue — CrossFit</td><td>vigorous, ~45 min</td></tr>'
+    +'<tr><td>Fri — Zone 2</td><td>30–40 min</td></tr>'
+    +'<tr><td>Sat — sprints + plyo</td><td>vigorous bursts</td></tr>'
+    +'<tr><td>Mon — optional walk</td><td>20–30 min easy</td></tr>'
+    +'<tr><td>Every day — steps</td><td>8–10k target</td></tr>'
+    +'</table><p style="font-size:12px;color:var(--mute);margin:10px 2px 4px;line-height:1.5;">That clears public-health minimums (150 min moderate or 75 vigorous + 2 lifting days) with room to spare. Zone 2 check on the Garmin: conversational, nasal breathing, ~60–70% max HR. Watch resting HR trend down over the block — that\'s the engine adapting.</p></div></section>';
+
+  html+='<section class="block open"><div class="block-head" style="cursor:default"><div class="block-title"><span class="sq"></span>Autoregulation — Garmin rules</div><div class="block-meta">HRV · Body Battery</div></div><div class="block-body"><table class="lever">';
+  AUTOREG.forEach(function(r){ html+='<tr><td>'+esc(r[0])+'</td><td style="white-space:normal;color:var(--paper);font-family:var(--sans);font-size:12.5px">'+esc(r[1])+'</td></tr>'; });
+  html+='</table></div></section>';
+
+  html+='<div class="note"><h3>Sleep — newborn protocol</h3>'
+    +'<p>7+ hours is the target; with Audrey, get there in pieces. Protect the first 90 minutes after lights-out, trade shifts where you can, and treat a 20-minute lunch nap as training equipment.</p>'
+    +'<p class="mute">Sleep debt suppresses HRV, spikes appetite, and drags lipids. On a red-flag morning the plan already told you what to do — do less, without guilt.</p></div>';
+
+  html+='<div class="foot">GROUNDWORK · sources: your ATI Strength Shoe card scans · Voisin &amp; Scohier, Int J Exerc Sci 2019 · Cook et al., AJSM 1993 · Porcari et al., JSCR 1996 · AHA/ACC lifestyle + Portfolio-diet trial literature</div>';
+  $("main").innerHTML=html;
+  Array.prototype.forEach.call(document.querySelectorAll("#mobDots .set-btn"), function(b){
+    b.onclick=function(){ toggleCheck(b.dataset.k, b, null, null); mobCount(); };
+  });
+  mobCount();
+}
+function mobCount(){
+  var n=0; for(var i=0;i<7;i++){ if(State.checks["mob|"+State.week+"|"+i]) n++; }
+  if($("mobCount")) $("mobCount").textContent=n+" / 7";
+}
+
+/* ================================================================ TIMER */
+var T={int:null,left:0,total:0};
+function startTimer(sec, label){
+  stopInterval();
+  T.total=sec; T.left=sec;
+  $("timerLbl").textContent=(label?label+" · ":"")+"Rest";
+  $("timer").classList.add("show");
+  paintTimer();
+  T.int=setInterval(function(){
+    T.left--;
+    if(T.left<=0){ paintTimer(); finishTimer(); return; }
+    paintTimer();
+  },1000);
+}
+function paintTimer(){
+  var m=Math.max(0,Math.floor(T.left/60)), s=Math.max(0,T.left%60);
+  $("timerTime").textContent=m+":"+String(s).padStart(2,"0");
+  $("timerFill").style.width=(T.total?Math.max(0,T.left/T.total*100):0)+"%";
+}
+function finishTimer(){
+  stopInterval();
+  $("timerTime").classList.add("flash");
+  try{ if(navigator.vibrate) navigator.vibrate([180,90,180]); }catch(e){}
+  beep();
+  setTimeout(function(){ $("timer").classList.remove("show"); $("timerTime").classList.remove("flash"); }, 1600);
+}
+function stopInterval(){ if(T.int){clearInterval(T.int);T.int=null;} }
+function beep(){
+  try{
+    var Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return;
+    var ctx=new Ctx(); var o=ctx.createOscillator(); var g=ctx.createGain();
+    o.connect(g); g.connect(ctx.destination); o.type="sine"; o.frequency.value=880;
+    g.gain.setValueAtTime(.0001,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.4);
+    o.start(); o.stop(ctx.currentTime+.42);
+  }catch(e){}
+}
+$("addTime").onclick=function(){
+  T.left+=30; T.total=Math.max(T.total,T.left);
+  if(!T.int){ $("timerTime").classList.remove("flash"); startTimer(T.left, $("timerLbl").textContent.replace(/ · Rest$| Rest$/,"")); }
+  else paintTimer();
+};
+$("skipTime").onclick=function(){ stopInterval(); $("timer").classList.remove("show"); $("timerTime").classList.remove("flash"); };
+
+/* ================================================================ SHEETS */
+function openSheet(innerHtml){
+  $("sheetBody").innerHTML=innerHtml;
+  $("overlay").classList.add("show");
+  var x=$("sheetBody").querySelector("[data-close]");
+  if(x) x.onclick=function(){ $("overlay").classList.remove("show"); };
+}
+$("overlay").onclick=function(ev){ if(ev.target===$("overlay")) $("overlay").classList.remove("show"); };
+function openLegend(){
+  var h='<button class="close-x" data-close="1" aria-label="Close">✕</button><div class="grab"></div><h2>Field guide</h2>';
+  h+='<p>One platform, four systems. <b>Train</b> runs the 8-week block. <b>Fuel</b> is the 28-day kitchen. <b>Market</b> is the aisle list. <b>Recover</b> is why the other three work.</p>';
+  h+='<h4>Effort — RIR &amp; % map</h4><table class="ltable"><tr><td>3 RIR</td><td>~80% effort</td></tr><tr><td>2 RIR</td><td>~85%</td></tr><tr><td>1 RIR</td><td>~90%</td></tr><tr><td>0 RIR</td><td>100% — true failure</td></tr></table>';
+  h+='<h4>Two kinds of lifting effort</h4><ul>'
+    +'<li><b style="color:var(--train)">◆ Anchor</b> — loaded compounds, standing leg/hinge work, the bench. Always 1–2 reps in the tank. Never to failure — the spine rule.</li>'
+    +'<li><b>Push</b> — machines, cables, isolation. Chase the week\'s RIR; failure here is free.</li></ul>';
+  h+='<h4>The 8-week arc</h4><ul>'
+    +'<li><b>Wk 1–2 · Groove</b> — 2–3 RIR. Plyos at base sets (~50–70 contacts).</li>'
+    +'<li><b>Wk 3–4 · Build</b> — 2 RIR. Plyo sets climb; rim touches begin.</li>'
+    +'<li><b>Wk 5–6 · Intensify</b> — 1 RIR (anchors hold 2). Sprints enter Saturday.</li>'
+    +'<li><b>Wk 7 · Peak</b> — isolation to failure; plyo volume tops out (~120 contacts).</li>'
+    +'<li><b>Wk 8 · Deload</b> — half the lifting sets, single light plyo sets, full Fuel + Recover.</li></ul>';
+  h+='<h4>Plyo rules (Strength Shoe, modernized)</h4><ul>'
+    +'<li>Flat trainers — the platform was the injury, the program was the gains.</li>'
+    +'<li>2 sessions/week, 48+ h apart, always fresh, grass or track over concrete.</li>'
+    +'<li>Max intent, quiet landings, minimal ground contact, full rests (60–90 s).</li>'
+    +'<li>Any Achilles pinch, shin ache, or knee warning ends the session. Non-negotiable.</li></ul>';
+  h+='<h4>Spine non-negotiables</h4><ul>'
+    +'<li>Neck neutral on everything — no craning, no extension under load, no heavy shrugs, eyes on the horizon when jumping.</li>'
+    +'<li>No overhead pressing. Reverse hyper is the hinge. DB/KB RDLs stay moderate.</li>'
+    +'<li>Anything aggressive at the C4/C5 site goes through your spine provider, not a mobility drill.</li></ul>';
+  h+='<h4>Fuel targets</h4><p>≈2,900 kcal start · 185–200 g protein · ≥40 g fiber (≥10 g soluble) · sat fat &lt;18 g · fish 3×/wk · nuts 40 g/day · sodium &lt;2,300 mg. Dairy-free throughout; whey is dairy — the plan runs pea/soy protein.</p>';
+  h+='<p class="mute" style="font-size:12px;margin-top:14px;">Guidance, not medical care. The lipid strategy is built on AHA/ACC lifestyle guidance and Portfolio-diet trial literature — confirm the medical side (panels, meds, the C4/C5 site) with your physicians.</p>';
+  openSheet(h);
+}
+
+/* ================================================================ TABS / RESET / BOOT */
+function renderTab(){
+  document.body.setAttribute("data-tab", State.tab);
+  Array.prototype.forEach.call($("tabbar").querySelectorAll(".tab"), function(t){
+    t.setAttribute("aria-selected", String(t.dataset.t===State.tab));
+  });
+  if(State.tab==="train") renderTrain();
+  else if(State.tab==="fuel") renderFuel();
+  else if(State.tab==="market") renderMarket();
+  else renderRecover();
+  var f=document.querySelector("#main .foot");
+  if(f) f.innerHTML += '<br><span style="color:var(--ac)">\u25CF</span> '+syncLabel();
+}
+Array.prototype.forEach.call($("tabbar").querySelectorAll(".tab"), function(t){
+  t.onclick=function(){ State.tab=t.dataset.t; saveState(); renderTab(); window.scrollTo(0,0); };
+});
+$("legendBtn").onclick=openLegend;
+var _armReset=0;
+$("resetBtn").onclick=function(){
+  var now=Date.now();
+  if(now-_armReset>2600){
+    _armReset=now;
+    var b=$("resetBtn"); b.textContent="\u2713?"; b.style.borderColor="var(--ac)";
+    setTimeout(function(){ b.textContent="\u21BA"; b.style.borderColor=""; _armReset=0; },2600);
+    return;
+  }
+  _armReset=0; $("resetBtn").textContent="\u21BA"; $("resetBtn").style.borderColor="";
+  if(State.tab==="train"){
+    allTrainKeys().forEach(function(k){ delete State.checks[k]; });
+  } else if(State.tab==="fuel"){
+    FUEL_WEEKS[State.fw].prep.forEach(function(_,i){ delete State.checks["prep|"+State.fw+"|"+i]; });
+  } else if(State.tab==="market"){
+    GROCERY[State.gw].secs.forEach(function(sec,si){ sec.items.forEach(function(_,ii){ delete State.checks["g|"+State.gw+"|"+si+"|"+ii]; }); });
+  } else {
+    for(var i=0;i<7;i++) delete State.checks["mob|"+State.week+"|"+i];
+  }
+  saveState(); renderTab();
+};
+
+loadState();
+renderTab();
+</script>
+</body>
+</html>
